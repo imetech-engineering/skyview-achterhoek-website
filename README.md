@@ -152,6 +152,14 @@ De twee donkere blokken zijn het begin en het eind: aandacht vragen en om actie 
   lokale opnames in de eerste galerij — en gebruik alleen die voor hero's en dienstbeelden.
 - **Cachebusting.** `style.css?v=…` staat in alle negen pagina's. Verhoog dat nummer als je
   de stylesheet aanpast, anders zien bestaande bezoekers de oude versie.
+- **Het zwevende paneel is een flexkolom met begrensde hoogte.** Alleen
+  `.floating-panel__fields` mag krimpen en scrollen. Let op: het script wikkelt het formulier
+  bij initialisatie in een `.form-feedback-wrap`; die wrapper moet in die keten blijven staan
+  (`flex: 1 1 auto; min-height: 0`), anders krijgt het formulier geen begrensde hoogte en valt
+  de verzendknop buiten het paneel.
+- **FAQ: er staat er altijd één open.** De klasse `.faq-open` wordt een frame later gezet voor
+  de hoogte-overgang, dus die is géén betrouwbare status. Elke lijst houdt zelf bij welk item
+  open is; gebruik die referentie, niet de klasse.
 - **Formulieren** lopen via Web3Forms (`access_key` staat in de HTML). Analytics laadt pas
   na toestemming via de cookiebanner.
 

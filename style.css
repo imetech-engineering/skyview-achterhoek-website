@@ -2441,12 +2441,14 @@ strong {
   right: 0;
   bottom: calc(56px + var(--sp-4));
   width: min(400px, calc(100vw - 2 * var(--gutter)));
-  max-height: min(640px, calc(100svh - 8rem));
+  max-height: min(720px, calc(100svh - 7rem));
   display: flex;
   flex-direction: column;
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
+  /* Vangnet: niets mag buiten de afgeronde hoeken vallen. */
+  overflow: hidden;
   box-shadow: var(--sh-4);
   opacity: 0;
   transform: translateY(12px) scale(.98);
@@ -2542,18 +2544,44 @@ strong {
   background: var(--line);
 }
 
+/* Het paneel is een flexkolom met een begrensde hoogte. Alleen het veldenblok
+   mag krimpen en scrollen; kop, snelkoppelingen, verzendknop en voettekst
+   houden hun maat.
+
+   Belangrijk: het script wikkelt het formulier tijdens initialisatie in een
+   .form-feedback-wrap. Die wrapper zat niet in deze keten, waardoor het
+   formulier geen begrensde hoogte kreeg en de verzendknop honderden pixels
+   onder het paneel — en onder de pagina — uitstak. */
+.floating-panel__header,
+.floating-panel__actions,
+.floating-panel__divider,
+.floating-panel__foot,
+.floating-panel__footer {
+  flex: 0 0 auto;
+}
+
+.floating-panel>.form-feedback-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .floating-panel__form {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
   gap: 0;
 }
 
 .floating-panel__fields {
   display: grid;
+  align-content: start;
   gap: var(--sp-4);
   padding: var(--sp-3) var(--sp-5);
   overflow-y: auto;
+  flex: 1 1 auto;
   min-height: 0;
 }
 

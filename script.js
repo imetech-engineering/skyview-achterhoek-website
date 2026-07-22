@@ -362,42 +362,94 @@
     });
   }
 
-  /* ===== FAQ-ACCORDEON ===== */
+  /* ===== FAQ-ACCORDEON =====
+     Er staat er altijd maar één open: opent er een, dan klapt de vorige dicht. */
   function initFaqAccordion() {
-    document.querySelectorAll('.faq-item').forEach(function (item) {
-      if (item.dataset.faqBound === 'true') return;
-      item.dataset.faqBound = 'true';
+    /* De klasse .faq-open wordt een frame later gezet, zodat de hoogte-overgang
+       op gang komt. Daardoor is hij géén betrouwbare status: klikt iemand snel
+       achter elkaar, dan zien de volgende kliks de vorige nog niet als open en
+       blijven er meerdere openstaan. Vandaar dat elke lijst zelf bijhoudt welk
+       item open is, en dat een nog niet uitgevoerd frame geannuleerd wordt. */
+    var pendingFrames = new WeakMap();
 
-      var summary = item.querySelector('summary');
-      var answer = item.querySelector('summary + p, summary + .faq-answer-wrap');
-      if (!summary || !answer) return;
-
-      if (answer.tagName === 'P') {
-        var wrap = document.createElement('div');
-        wrap.className = 'faq-answer-wrap';
-        var inner = document.createElement('div');
-        inner.className = 'faq-answer-inner';
-        answer.parentNode.insertBefore(wrap, answer);
-        inner.appendChild(answer);
-        wrap.appendChild(inner);
-        answer = wrap;
+    function cancelPending(item) {
+      var id = pendingFrames.get(item);
+      if (id) {
+        cancelAnimationFrame(id);
+        pendingFrames.delete(item);
       }
+    }
 
-      summary.addEventListener('click', function (e) {
-        e.preventDefault();
-        if (item.classList.contains('faq-open')) {
-          item.classList.remove('faq-open');
-          var onEnd = function (event) {
-            if (event.propertyName !== 'grid-template-rows') return;
-            answer.removeEventListener('transitionend', onEnd);
-            item.open = false;
-          };
-          answer.addEventListener('transitionend', onEnd);
-          if (prefersReduced) item.open = false;
-        } else {
-          item.open = true;
-          requestAnimationFrame(function () { item.classList.add('faq-open'); });
+    function closeItem(item) {
+      cancelPending(item);
+      if (!item.open) return;
+
+      /* Stond hij nog niet uitgeklapt — bijvoorbeeld omdat het openingsframe
+         net geannuleerd is — dan komt er geen overgang om op te wachten en
+         moet het open-attribuut meteen weg. Anders meldt een screenreader het
+         item als uitgeklapt terwijl de inhoud dicht is. */
+      var wasUitgeklapt = item.classList.contains('faq-open');
+      item.classList.remove('faq-open');
+
+      var answer = item.querySelector('.faq-answer-wrap');
+      if (!answer || prefersReduced || !wasUitgeklapt) {
+        item.open = false;
+        return;
+      }
+      /* details.open pas weghalen als de hoogte-overgang klaar is, anders
+         verdwijnt de inhoud voordat hij is dichtgeklapt. */
+      var onEnd = function (event) {
+        if (event.propertyName !== 'grid-template-rows') return;
+        answer.removeEventListener('transitionend', onEnd);
+        if (!item.classList.contains('faq-open')) item.open = false;
+      };
+      answer.addEventListener('transitionend', onEnd);
+    }
+
+    function openItem(item) {
+      cancelPending(item);
+      item.open = true;
+      pendingFrames.set(item, requestAnimationFrame(function () {
+        pendingFrames.delete(item);
+        item.classList.add('faq-open');
+      }));
+    }
+
+    document.querySelectorAll('.faq-list').forEach(function (list) {
+      var items = Array.prototype.slice.call(list.querySelectorAll('.faq-item'));
+      var current = null;
+
+      items.forEach(function (item) {
+        if (item.dataset.faqBound === 'true') return;
+        item.dataset.faqBound = 'true';
+
+        var summary = item.querySelector('summary');
+        var answer = item.querySelector('summary + p, summary + .faq-answer-wrap');
+        if (!summary || !answer) return;
+
+        /* Het antwoord in twee lagen wikkelen: de buitenste animeert de hoogte
+           via grid-template-rows, de binnenste verbergt de overloop. */
+        if (answer.tagName === 'P') {
+          var wrap = document.createElement('div');
+          wrap.className = 'faq-answer-wrap';
+          var inner = document.createElement('div');
+          inner.className = 'faq-answer-inner';
+          answer.parentNode.insertBefore(wrap, answer);
+          inner.appendChild(answer);
+          wrap.appendChild(inner);
         }
+
+        summary.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (current === item) {
+            closeItem(item);
+            current = null;
+            return;
+          }
+          if (current) closeItem(current);
+          openItem(item);
+          current = item;
+        });
       });
     });
   }

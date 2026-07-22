@@ -8,7 +8,7 @@ De pagina's laden header, footer en de zwevende CTA via `fetch()`. Dat werkt nie
 dus je hebt een servertje nodig:
 
 ```
-python -m http.server 5177
+python serve.py
 ```
 
 Daarna open je <http://localhost:5177>.
@@ -74,18 +74,26 @@ samenstellingen niet en duwen ze de layout van het scherm af.
 
 ### Beweging
 
-Eén vocabulaire, zodat niets zijn eigen timing verzint:
+Bewust weinig. Er zijn géén scroll-animaties: inhoud staat er gewoon. Een eerdere versie liet
+blokken invaren bij het scrollen, maar dat maakte de pagina onrustig en liet inhoud onzichtbaar
+achter zodra de observer niet vuurde.
+
+Wat er wél beweegt: de diashow in de hero, één trage gloedvlek, en hover- en focusreacties.
 
 | Token | Duur | Waarvoor |
 | --- | --- | --- |
 | `--t-fast` | 160ms | kleuromslag, hover op links |
 | `--t-base` | 260ms | knoppen, kaarten, menu's |
 | `--t-slow` | 420ms | panelen en lades |
-| `--t-reveal` | 550ms | binnenkomen bij scrollen |
-| `--stagger` | 70ms | tussen kaarten in een raster |
 
-Elke helper respecteert `prefers-reduced-motion`; daarbovenop staat een CSS-vangnet onderaan
-`style.css` dat álle animatie uitzet bij die voorkeur.
+Alles respecteert `prefers-reduced-motion`; onderaan `style.css` staat een CSS-vangnet dat
+álle animatie uitzet bij die voorkeur.
+
+### Uitlijning
+
+Alles links uitgelijnd — sectiekoppen, tijdlijn, FAQ, formulieren en juridische tekst.
+Alleen de slot-CTA is gecentreerd, omdat dat blok maar één ding vraagt. Meng die twee niet:
+gecentreerde koppen boven links uitgelijnde inhoud was precies wat de vorige versie rommelig maakte.
 
 ### Ritme van de homepage
 
@@ -103,9 +111,14 @@ De twee donkere blokken zijn het begin en het eind: aandacht vragen en om actie 
 - **Logovarianten.** `logo-hor-dark.png` heeft een *wit* woordmerk en hoort op donkere vlakken
   (hero, footer). `logo-hor-white.png` heeft een *blauw* woordmerk en hoort op de witte balk
   na scrollen. De namen slaan op de achtergrond, niet op het logo zelf — makkelijk te verwisselen.
-- **`html.js`.** Elke pagina zet die klasse met een inline script in de `<head>`. Alleen dán
-  worden scroll-animaties op `opacity: 0` gezet. Faalt het script, dan blijft de pagina
-  gewoon leesbaar in plaats van leeg.
+- **Specificiteit rond de nav-CTA.** `.header.scrolled .nav>a` staat expliciet op
+  `:not(.nav-cta)`. Haal je dat weg, dan wint die regel van `.nav a.nav-cta` en krijgt de
+  offerteknop donkere tekst op donkerblauw — onleesbaar zodra je scrolt.
+- **CTA en footer moeten verschillen.** De slot-CTA gebruikt `--dark-2`, de footer `--dark`.
+  Geef je ze dezelfde kleur, dan lopen ze samen tot één donker blok van bijna duizend pixels.
+- **Gebruik `serve.py`, niet `python -m http.server`.** Die laatste verwerkt één verzoek
+  tegelijk; een galerij met zeventien foto's laat er dan willekeurig een paar sneuvelen,
+  wat eruitziet als kapotte afbeeldingen terwijl er niets mis is.
 - **Placeholders.** In `diensten.html` staan drie `.media-placeholder`-blokken met een
   `TODO`-comment ernaast, voor dakinspectie, vastgoed en video. Vervang zo'n heel blok door
   `<img src="…" alt="…" width="…" height="…">` zodra je een echte opdrachtfoto hebt.

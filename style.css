@@ -45,8 +45,10 @@
   /* koppen */
   --body: #475569;
   /* lopende tekst, 7,5:1 */
-  --muted: #64748b;
-  /* bijschriften, 4,8:1 */
+  --muted: #5a697f;
+  /* bijschriften. Moet ook op de getinte vlakken halen: 5,6:1 op wit,
+     5,2:1 op --surface, 4,9:1 op --brand-surface. Het lichtere #64748b
+     zakte daar naar 4,2:1 en viel dus door de AA-ondergrens. */
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
   --surface: #f6f8fa;
@@ -124,10 +126,8 @@
   --t-fast: 160ms;
   --t-base: 260ms;
   --t-slow: 420ms;
-  --t-reveal: 550ms;
   --e-out: cubic-bezier(.22, .61, .36, 1);
   --e-in-out: cubic-bezier(.65, 0, .35, 1);
-  --stagger: 70ms;
 
   --header-h: 76px;
 }
@@ -313,40 +313,26 @@ li a:hover,
   background: var(--surface);
 }
 
+/* Sectiekop: overal links uitgelijnd. Het label staat er als eigen regel bóven —
+   daarom moet de h2 een blok blijven; met display:inline-block gingen label en
+   kop op één regel staan. */
 .section-header {
   max-width: var(--w-read);
-  margin: 0 auto clamp(2rem, 4vw, 3rem);
-  text-align: center;
+  margin: 0 0 clamp(2rem, 4vw, 3rem);
+}
+
+.section-header .label {
+  display: block;
+}
+
+.section-header h2 {
+  display: block;
 }
 
 .section-header p {
   margin-top: var(--sp-3);
   font-size: var(--fs-lead);
   color: var(--muted);
-}
-
-/* Kop met accentstreep die intekent zodra hij in beeld komt */
-.heading-animate h2 {
-  position: relative;
-  display: inline-block;
-  padding-bottom: var(--sp-3);
-}
-
-.heading-animate h2::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 0;
-  height: 3px;
-  border-radius: var(--r-full);
-  background: var(--brand-primary);
-  transform: translateX(-50%);
-  transition: width var(--t-slow) var(--e-out);
-}
-
-.heading-animate.in-view h2::after {
-  width: 56px;
 }
 
 /* ---------- KNOPPEN ---------- */
@@ -575,13 +561,15 @@ li a:hover,
   color: var(--brand-soft);
 }
 
-.header.scrolled .nav>a,
+/* :not(.nav-cta) is essentieel — anders wint deze regel van .nav a.nav-cta
+   en krijgt de knop donkere tekst op donkerblauw. */
+.header.scrolled .nav>a:not(.nav-cta),
 .header.scrolled .nav-dropdown-toggle {
   color: var(--ink);
 }
 
-.header.scrolled .nav>a:hover,
-.header.scrolled .nav>a.active,
+.header.scrolled .nav>a:not(.nav-cta):hover,
+.header.scrolled .nav>a:not(.nav-cta).active,
 .header.scrolled .nav-dropdown:hover .nav-dropdown-toggle,
 .header.scrolled .nav-dropdown-toggle.active {
   color: var(--brand-ink);
@@ -893,8 +881,7 @@ li a:hover,
 
 /* Twee trage gloedvlekken — genoeg om de pagina te laten leven,
    langzaam genoeg om niet af te leiden. */
-.hero::before,
-.hero::after {
+.hero::before {
   content: '';
   position: absolute;
   z-index: 1;
@@ -912,15 +899,6 @@ li a:hover,
   animation: glow-drift 24s var(--e-in-out) infinite alternate;
 }
 
-.hero::after {
-  width: 24rem;
-  height: 24rem;
-  bottom: -12%;
-  right: -4%;
-  background: radial-gradient(circle, rgba(var(--brand-primary-rgb), .24) 0%, transparent 70%);
-  animation: glow-drift 30s var(--e-in-out) -8s infinite alternate;
-}
-
 @keyframes glow-drift {
   from {
     transform: translate(0, 0) scale(1);
@@ -934,10 +912,6 @@ li a:hover,
 .hero-content {
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: 1.25fr .75fr;
-  gap: clamp(2rem, 5vw, 4rem);
-  align-items: center;
 }
 
 .hero-badge {
@@ -978,7 +952,7 @@ li a:hover,
   font-size: var(--fs-hero);
   color: var(--white);
   margin-bottom: var(--sp-4);
-  max-width: 18ch;
+  max-width: 24ch;
 }
 
 .hero h1 em {
@@ -1031,104 +1005,6 @@ li a:hover,
   margin-top: var(--sp-1);
   font-size: var(--fs-xs);
   color: var(--on-dark-muted);
-}
-
-.hero-visual {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.hero-img-wrap--emblem {
-  width: min(300px, 70%);
-  filter: drop-shadow(0 20px 40px rgba(0, 0, 0, .35));
-  animation: float-slow 7s var(--e-in-out) infinite alternate;
-}
-
-@keyframes float-slow {
-  from {
-    transform: translateY(-6px);
-  }
-
-  to {
-    transform: translateY(6px);
-  }
-}
-
-.hero-tags {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.hero-tag {
-  position: absolute;
-  padding: var(--sp-2) var(--sp-4);
-  background: rgba(var(--dark-rgb), .55);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--on-dark-line);
-  border-radius: var(--r-full);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--on-dark);
-}
-
-.hero-tag-1 {
-  top: 4%;
-  right: -4%;
-}
-
-.hero-tag-2 {
-  bottom: 22%;
-  left: -12%;
-}
-
-.hero-tag-3 {
-  bottom: 2%;
-  right: 0;
-}
-
-/* Binnenkomst van de hero.
-   Alleen verbergen als JS draait (html.js) — anders blijft de pagina leeg
-   wanneer het script faalt of geblokkeerd wordt. */
-.js .hero-content>*>*,
-.js .hero-content>.hero-visual {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity var(--t-reveal) var(--e-out), transform var(--t-reveal) var(--e-out);
-}
-
-.hero-content.hero-entered>*>*,
-.hero-content.hero-entered>.hero-visual {
-  opacity: 1;
-  transform: none;
-}
-
-.hero-content.hero-entered>div>*:nth-child(1) {
-  transition-delay: 60ms;
-}
-
-.hero-content.hero-entered>div>*:nth-child(2) {
-  transition-delay: 130ms;
-}
-
-.hero-content.hero-entered>div>*:nth-child(3) {
-  transition-delay: 200ms;
-}
-
-.hero-content.hero-entered>div>*:nth-child(4) {
-  transition-delay: 270ms;
-}
-
-.hero-content.hero-entered>div>*:nth-child(5) {
-  transition-delay: 340ms;
-}
-
-.hero-content.hero-entered>.hero-visual {
-  transition-delay: 240ms;
 }
 
 /* ---------- PAGINA-HERO (subpagina's) ---------- */
@@ -1276,7 +1152,7 @@ a.service-card:focus-visible::before {
 
 .service-card p {
   font-size: var(--fs-sm);
-  color: var(--muted);
+  color: var(--body);
 }
 
 .service-icon {
@@ -1349,9 +1225,19 @@ a.service-card:hover .service-icon {
   object-fit: cover;
 }
 
-/* Portretfoto's zijn vierkant aangeleverd; een 4:3-uitsnede snijdt het hoofd af. */
+/* Het portret is een uitsnede zonder achtergrond. Op wit met een slagschaduw
+   leest dat als een fout; een getinte vlakvulling maakt het bewust. Contain in
+   plaats van cover, zodat er niets van de persoon wegvalt. */
+.service-detail-visual--portrait {
+  background: var(--brand-surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
 .service-detail-visual--portrait img {
   aspect-ratio: 1 / 1;
+  object-fit: contain;
+  padding: var(--sp-5) var(--sp-5) 0;
 }
 
 /* Wachtblok tot er een echte opdrachtfoto is.
@@ -1399,9 +1285,9 @@ a.service-card:hover .service-icon {
 /* ---------- OVER ---------- */
 .about-content {
   display: grid;
-  grid-template-columns: 1.15fr .85fr;
-  gap: clamp(2rem, 5vw, 4rem);
-  align-items: center;
+  grid-template-columns: 1.05fr .95fr;
+  gap: clamp(2.5rem, 6vw, 5rem);
+  align-items: start;
 }
 
 .about-top h2 {
@@ -1541,14 +1427,14 @@ a.service-card:hover .service-icon {
 
 .process-step p {
   font-size: var(--fs-sm);
-  color: var(--muted);
+  color: var(--body);
 }
 
 /* ---------- TIJDLIJN ---------- */
 .timeline {
   position: relative;
   max-width: var(--w-mid);
-  margin: 0 auto;
+  margin: 0;
   padding-left: var(--sp-8);
 }
 
@@ -1600,7 +1486,7 @@ a.service-card:hover .service-icon {
 
 .timeline-item p {
   font-size: var(--fs-sm);
-  color: var(--muted);
+  color: var(--body);
 }
 
 /* ---------- TARIEVEN ---------- */
@@ -1724,16 +1610,15 @@ a.service-card:hover .service-icon {
 
 .pricing-extra-card p {
   font-size: var(--fs-sm);
-  color: var(--muted);
+  color: var(--body);
 }
 
 .pricing-footnote {
   max-width: var(--w-read);
-  margin: var(--sp-7) auto 0;
+  margin: var(--sp-7) 0 0;
   padding: var(--sp-5);
   background: var(--brand-surface);
   border-radius: var(--r-lg);
-  text-align: center;
   font-size: var(--fs-sm);
   color: var(--body);
 }
@@ -1741,7 +1626,7 @@ a.service-card:hover .service-icon {
 /* ---------- FAQ ---------- */
 .faq-list {
   max-width: var(--w-mid);
-  margin: 0 auto;
+  margin: 0;
   display: grid;
   gap: var(--sp-3);
 }
@@ -1819,26 +1704,13 @@ a.service-card:hover .service-icon {
 }
 
 /* ---------- SLOT-CTA ---------- */
+/* Slot-CTA en footer zijn allebei donker en staan tegen elkaar aan. Zonder
+   verschil lopen ze samen tot één blok van bijna duizend pixels; --dark-2 zet
+   er een zichtbare trap in. */
 .cta-section {
-  position: relative;
   padding: clamp(4rem, 8vw, 6rem) 0;
-  background: var(--dark);
-  overflow: hidden;
+  background: var(--dark-2);
   text-align: center;
-}
-
-.cta-section::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 40rem;
-  height: 40rem;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--brand-primary-rgb), .22) 0%, transparent 70%);
-  filter: blur(70px);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
 }
 
 .cta-section .wrap {
@@ -1869,11 +1741,10 @@ a.service-card:hover .service-icon {
 
 /* ---------- FOOTER ---------- */
 .footer {
-  position: relative;
   padding: var(--sp-9) 0 var(--sp-6);
   background: var(--dark);
+  border-top: 1px solid rgba(255, 255, 255, .08);
   color: var(--on-dark-muted);
-  overflow: hidden;
 }
 
 .footer-top {
@@ -1994,31 +1865,6 @@ a.service-card:hover .service-icon {
   color: var(--white);
 }
 
-/* Decoratieve vormen in de footer */
-.deco {
-  position: absolute;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.deco-blob {
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--brand-primary-rgb), .16) 0%, transparent 70%);
-  filter: blur(50px);
-}
-
-.deco-ring {
-  border: 1px solid var(--on-dark-line);
-  border-radius: 50%;
-}
-
-.deco-dots {
-  width: 120px;
-  height: 120px;
-  background-image: radial-gradient(rgba(255, 255, 255, .14) 1.5px, transparent 1.5px);
-  background-size: 18px 18px;
-}
-
 /* ---------- FORMULIEREN ---------- */
 .form {
   display: grid;
@@ -2081,7 +1927,7 @@ a.service-card:hover .service-icon {
 
 .contact-form-layout {
   max-width: var(--w-mid);
-  margin: 0 auto;
+  margin: 0;
 }
 
 /* ---------- AANGEPASTE SELECT ---------- */
@@ -2294,7 +2140,7 @@ a.service-card:hover .service-icon {
 
 .info-card p {
   font-size: var(--fs-sm);
-  color: var(--muted);
+  color: var(--body);
 }
 
 .info-card p a {
@@ -2481,7 +2327,7 @@ a.service-card:hover .service-icon {
 /* ---------- JURIDISCHE PAGINA'S ---------- */
 .legal-content {
   max-width: var(--w-read);
-  margin: 0 auto;
+  margin: 0;
 }
 
 .legal-content h2 {
@@ -2803,76 +2649,6 @@ a.service-card:hover .service-icon {
   gap: var(--sp-3);
 }
 
-/* ---------- SCROLL-ANIMATIES ----------
-   Ook hier geldt: verbergen doen we alleen als JS draait. */
-.js .reveal,
-.js .reveal-left,
-.js .reveal-right,
-.js .reveal-blur,
-.js .reveal-rotate {
-  opacity: 0;
-  transition: opacity var(--t-reveal) var(--e-out),
-    transform var(--t-reveal) var(--e-out),
-    filter var(--t-reveal) var(--e-out);
-  will-change: opacity, transform;
-}
-
-.js .reveal {
-  transform: translateY(24px);
-}
-
-.js .reveal-left {
-  transform: translateX(-24px);
-}
-
-.js .reveal-right {
-  transform: translateX(24px);
-}
-
-.js .reveal-blur {
-  filter: blur(6px);
-  transform: translateY(16px);
-}
-
-.js .reveal-rotate {
-  transform: translateY(20px) rotate(-1deg);
-}
-
-.reveal.visible,
-.reveal-left.visible,
-.reveal-right.visible,
-.reveal-blur.visible,
-.reveal-rotate.visible {
-  opacity: 1;
-  transform: none;
-  filter: none;
-}
-
-/* Gestaggerde rasters — 70ms tussen kaarten */
-.stagger-1 {
-  transition-delay: calc(1 * var(--stagger));
-}
-
-.stagger-2 {
-  transition-delay: calc(2 * var(--stagger));
-}
-
-.stagger-3 {
-  transition-delay: calc(3 * var(--stagger));
-}
-
-.stagger-4 {
-  transition-delay: calc(4 * var(--stagger));
-}
-
-.stagger-5 {
-  transition-delay: calc(5 * var(--stagger));
-}
-
-.stagger-6 {
-  transition-delay: calc(6 * var(--stagger));
-}
-
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 1080px) {
 
@@ -2885,15 +2661,6 @@ a.service-card:hover .service-icon {
 }
 
 @media (max-width: 900px) {
-  .hero-content {
-    grid-template-columns: 1fr;
-    gap: var(--sp-8);
-  }
-
-  .hero-visual {
-    display: none;
-  }
-
   .hero h1 {
     max-width: none;
   }
@@ -2976,18 +2743,6 @@ a.service-card:hover .service-icon {
     animation-iteration-count: 1 !important;
     transition-duration: .001ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .js .reveal,
-  .js .reveal-left,
-  .js .reveal-right,
-  .js .reveal-blur,
-  .js .reveal-rotate,
-  .js .hero-content>*>*,
-  .js .hero-content>.hero-visual {
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
   }
 }
 

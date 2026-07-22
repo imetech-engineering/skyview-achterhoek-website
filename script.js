@@ -1,7 +1,9 @@
 /* =============================================================
    SkyView Achterhoek — gedrag
-   Elke animatie respecteert prefers-reduced-motion; globals.css
-   heeft daarnaast een CSS-vangnet voor alles wat hierbuiten valt.
+   De pagina is volledig leesbaar zonder dit script; het voegt de
+   diashow, het offertepaneel, de FAQ en de lightbox toe. Alle
+   beweging respecteert prefers-reduced-motion, met een CSS-vangnet
+   onderaan style.css voor wat daarbuiten valt.
    ============================================================= */
 (function () {
   'use strict';
@@ -764,62 +766,6 @@
       initCarousel('.page-hero-slide');
     })();
 
-    /* ===== BINNENKOMEN BIJ SCROLLEN ===== */
-    var revealSelector = '.reveal, .reveal-left, .reveal-right, .reveal-blur, .reveal-rotate';
-    if (prefersReduced) {
-      document.querySelectorAll(revealSelector).forEach(function (el) { el.classList.add('visible'); });
-    } else {
-      var revealObserver = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add('visible');
-          revealObserver.unobserve(entry.target);
-        });
-      }, { rootMargin: '0px 0px -60px 0px', threshold: 0.01 });
-      document.querySelectorAll(revealSelector).forEach(function (el) { revealObserver.observe(el); });
-    }
-
-    /* ===== ACCENTSTREEP ONDER SECTIEKOPPEN ===== */
-    if (!prefersReduced) {
-      var headingObserver = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add('in-view');
-          headingObserver.unobserve(entry.target);
-        });
-      }, { rootMargin: '0px 0px -15% 0px', threshold: 0.25 });
-      document.querySelectorAll('.heading-animate').forEach(function (el) { headingObserver.observe(el); });
-    } else {
-      document.querySelectorAll('.heading-animate').forEach(function (el) { el.classList.add('in-view'); });
-    }
-
-    /* ===== TELLERS IN DE HERO ===== */
-    (function () {
-      var counters = document.querySelectorAll('.hero-stat-num[data-count]');
-      if (!counters.length) return;
-
-      function run(el) {
-        var target = parseInt(el.getAttribute('data-count'), 10);
-        if (isNaN(target)) return;
-        var suffix = el.getAttribute('data-suffix') || '';
-        if (prefersReduced) {
-          el.textContent = target + suffix;
-          return;
-        }
-        var duration = 1600;
-        var startTime = null;
-        requestAnimationFrame(function frame(now) {
-          if (startTime === null) startTime = now;
-          var progress = Math.min((now - startTime) / duration, 1);
-          el.textContent = Math.floor(target * (1 - Math.pow(1 - progress, 3))) + suffix;
-          if (progress < 1) requestAnimationFrame(frame);
-          else el.textContent = target + suffix;
-        });
-      }
-
-      setTimeout(function () { counters.forEach(run); }, prefersReduced ? 0 : 700);
-    })();
-
     /* ===== SCROLL-PROGRESSBALK ===== */
     var progressBar = document.querySelector('.scroll-progress');
     if (progressBar) {
@@ -829,54 +775,6 @@
       };
       window.addEventListener('scroll', updateProgress, { passive: true });
       updateProgress();
-    }
-
-    /* ===== LICHTE PARALLAX — alleen footer-decoratie en hero-labels ===== */
-    if (!prefersReduced) {
-      var decos = document.querySelectorAll('.deco[data-speed]');
-      var heroImage = document.querySelector('[data-parallax="hero-image"]');
-      var heroTags = document.querySelectorAll('[data-parallax="hero-tag"]');
-
-      if (decos.length || heroImage || heroTags.length) {
-        var ticking = false;
-
-        var updateParallax = function () {
-          decos.forEach(function (el) {
-            var speed = parseFloat(el.getAttribute('data-speed') || '0.04');
-            var rect = el.parentElement.getBoundingClientRect();
-            var center = rect.top + rect.height / 2;
-            var parts = 'translateY(' + (-center * speed).toFixed(1) + 'px)';
-            var rot = parseFloat(el.getAttribute('data-rotate') || '0');
-            if (rot) parts += ' rotate(' + (center * rot).toFixed(1) + 'deg)';
-            el.style.transform = parts;
-          });
-
-          if (heroImage) heroImage.style.transform = 'translateY(' + (window.scrollY * 0.04).toFixed(1) + 'px)';
-
-          heroTags.forEach(function (el) {
-            var speed = parseFloat(el.getAttribute('data-speed') || '0.02');
-            el.style.transform = 'translateY(' + (window.scrollY * speed).toFixed(1) + 'px)';
-          });
-
-          ticking = false;
-        };
-
-        window.addEventListener('scroll', function () {
-          if (!ticking) {
-            requestAnimationFrame(updateParallax);
-            ticking = true;
-          }
-        }, { passive: true });
-        updateParallax();
-      }
-    }
-
-    /* ===== BINNENKOMST HERO ===== */
-    var heroContent = document.querySelector('.hero-content');
-    if (heroContent) {
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () { heroContent.classList.add('hero-entered'); });
-      });
     }
 
     /* ===== ZWEVENDE CTA ===== */
@@ -1070,21 +968,12 @@
     }
   }
 
-  /* Zonder JS staat de inhoud gewoon zichtbaar (html.js stuurt het verbergen aan).
-     Breekt het script alsnog halverwege, dan halen we dat hier terug — een lege
-     pagina is een veel erger falen dan een pagina zonder animaties. */
-  function revealEverything() {
-    document.documentElement.classList.remove('js');
-    document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-blur, .reveal-rotate')
-      .forEach(function (el) { el.classList.add('visible'); });
-    document.querySelectorAll('.heading-animate').forEach(function (el) { el.classList.add('in-view'); });
-  }
-
+  /* Inhoud staat altijd zichtbaar in de HTML; breekt het script, dan verlies je
+     hooguit de diashow en het offertepaneel — nooit de pagina zelf. */
   function safeInit() {
     try {
       init();
     } catch (err) {
-      revealEverything();
       if (window.console) console.error('SkyView init faalde:', err);
     }
   }
@@ -1100,7 +989,7 @@
       loadComponent('header-container', 'components/header.html'),
       loadComponent('footer-container', 'components/footer.html'),
       loadComponent('floating-cta-container', 'components/floating-cta.html')
-    ]).then(safeInit, revealEverything);
+    ]).then(safeInit);
   } else {
     safeInit();
   }

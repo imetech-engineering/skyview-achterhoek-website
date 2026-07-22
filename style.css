@@ -2620,14 +2620,18 @@ strong {
 }
 
 /* ---------- COOKIEBANNER ----------
-   Een compact paneel linksonder, geen balk over de volle breedte. Op een
-   breed scherm stond een zin van twee regels uitgerekt over veertienhonderd
-   pixels, met een zee aan witruimte ertussen. Linksonder, zodat het de
-   zwevende offerteknop rechtsonder niet in de weg zit. */
+   Een compact paneel onderaan het midden, geen balk over de volle breedte:
+   op een breed scherm stond een zin van twee regels uitgerekt over
+   veertienhonderd pixels.
+
+   Centreren via margin-inline, niet via een transform — die is al in gebruik
+   voor het omhoog schuiven bij verschijnen en zou elkaar overschrijven. */
 .consent-panel {
   position: fixed;
-  left: var(--gutter);
+  left: 0;
+  right: 0;
   bottom: var(--gutter);
+  margin-inline: auto;
   width: min(30rem, calc(100vw - 2 * var(--gutter)));
   z-index: 500;
   display: none;

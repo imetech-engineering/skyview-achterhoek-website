@@ -1,0 +1,32 @@
+# Ignore temporary files
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# Ignore editor files
+.vscode/
+.idea/
+*.sublime-*
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Ignore log files
+*.log
+
+# Ignore cache files
+*.cache
+
+# Lokale dev-server (Claude Code)
+.claude/
+
+# OneDrive / Windows
+*.lnk
+~$*
+
+# Node (mocht je later tooling toevoegen)
+node_modules/

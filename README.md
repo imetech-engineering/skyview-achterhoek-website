@@ -69,8 +69,11 @@ Eén schaal, vastgelegd in tokens. Pagina's kiezen geen eigen maten.
 | `--fs-body` | 17px | lopende tekst |
 | `--fs-sm` / `--fs-xs` | 15 / 13px | bijschriften, labels |
 
-Alle tekst heeft `hyphens: auto` en `overflow-wrap: anywhere`. Zonder dat breken Nederlandse
-samenstellingen niet en duwen ze de layout van het scherm af.
+Géén automatische woordafbreking. `hyphens` staat op `manual` en `overflow-wrap` op
+`break-word`: een woord breekt alleen als het echt niet past, en dan zonder streepje.
+Zet `hyphens: auto` niet terug — dat zet streepjes middenin woorden en laat de rest op de
+volgende regel doorlopen. En gebruik `break-word`, niet `anywhere`: die laatste breekt ook
+wanneer het niet nodig is.
 
 ### Beweging
 

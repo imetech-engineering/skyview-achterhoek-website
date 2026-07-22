@@ -159,8 +159,11 @@ body {
   overflow-x: hidden;
 }
 
-/* Nederlandse samenstellingen (luchtkwaliteitsecosysteem) moeten kunnen breken,
-   anders duwen ze de layout van het scherm af. */
+/* Geen automatische woordafbreking: die zette streepjes middenin woorden en
+   liet de rest op de volgende regel doorlopen, wat rommelig leest.
+   `break-word` grijpt alleen in als een woord écht niet past — dan breekt het
+   zonder streepje, in plaats van de layout van het scherm af te duwen.
+   Let op het verschil met `anywhere`: dat mag ook breken als het niet nodig is. */
 body,
 h1,
 h2,
@@ -171,9 +174,9 @@ li,
 summary,
 dt,
 dd {
-  hyphens: auto;
-  -webkit-hyphens: auto;
-  overflow-wrap: anywhere;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+  overflow-wrap: break-word;
 }
 
 img,
@@ -1248,9 +1251,16 @@ strong {
 }
 
 .service-detail ul {
-  margin: var(--sp-5) 0 var(--sp-6);
+  margin: var(--sp-5) 0 0;
   display: grid;
   gap: var(--sp-3);
+}
+
+/* De ruimte boven de knop hoort bij de knop, niet bij de lijst erboven.
+   Stond hij op de lijst, dan plakte de knop tegen de tekst zodra een blok
+   géén opsomming had — zoals op over-mij. */
+.service-detail .btn {
+  margin-top: var(--sp-6);
 }
 
 .service-detail li {
@@ -2581,12 +2591,16 @@ strong {
   }
 }
 
-/* ---------- COOKIEBANNER ---------- */
+/* ---------- COOKIEBANNER ----------
+   Een compact paneel linksonder, geen balk over de volle breedte. Op een
+   breed scherm stond een zin van twee regels uitgerekt over veertienhonderd
+   pixels, met een zee aan witruimte ertussen. Linksonder, zodat het de
+   zwevende offerteknop rechtsonder niet in de weg zit. */
 .consent-panel {
   position: fixed;
   left: var(--gutter);
-  right: var(--gutter);
   bottom: var(--gutter);
+  width: min(30rem, calc(100vw - 2 * var(--gutter)));
   z-index: 500;
   display: none;
   padding: var(--sp-5);
@@ -2605,20 +2619,14 @@ strong {
 }
 
 .consent-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
   gap: var(--sp-5);
-  max-width: var(--w-wide);
-  margin: 0 auto;
 }
 
 .consent-content {
   display: flex;
   align-items: flex-start;
   gap: var(--sp-4);
-  flex: 1 1 320px;
 }
 
 .consent-icon-wrap {
@@ -2644,9 +2652,19 @@ strong {
 }
 
 .consent-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--sp-3);
+}
+
+/* Op smalle schermen vult de banner de onderkant en ligt hij over de zwevende
+   offerteknop heen. Die wacht tot de cookiekeuze gemaakt is; daarna komt hij
+   vanzelf terug. Browsers zonder :has() tonen gewoon beide — geen probleem. */
+@media (max-width: 640px) {
+  body:has(#consent-panel.consent-visible) .floating-cta {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 /* ---------- RESPONSIVE ---------- */

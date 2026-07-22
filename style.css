@@ -263,24 +263,54 @@ strong {
   font-weight: 600;
 }
 
-/* Inline tekstlinks krijgen een onderlijn — kleur alleen is niet genoeg. */
-p a,
-li a,
-.legal-content a,
-.pricing-footnote a {
+/* Links in lopende tekst krijgen een onderlijn — kleur alleen is geen
+   voldoende aanwijzing. Dit geldt bewust alléén voor prozacontexten.
+   Een bredere selector als `p a, li a` raakte ook de footerlijst en de
+   broodkruimels, die hun eigen presentatie hebben; die kregen daardoor
+   twee onderstrepingen over elkaar. */
+.prose-link,
+.legal-content p a,
+.legal-content li a,
+.pricing-footnote a,
+.faq-answer-inner a,
+.service-detail p a,
+.about-top p a,
+.section-header p a,
+.cta-section p a,
+.info-card p a,
+.consent-text p a {
   color: var(--brand-ink);
   font-weight: 500;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-decoration-thickness: 1px;
-  transition: color var(--t-fast) var(--e-out);
+  text-underline-offset: 3px;
+  transition: color var(--t-fast) var(--e-out),
+    text-decoration-color var(--t-fast) var(--e-out);
 }
 
-p a:hover,
-li a:hover,
-.legal-content a:hover,
-.pricing-footnote a:hover {
+.prose-link:hover,
+.legal-content p a:hover,
+.legal-content li a:hover,
+.pricing-footnote a:hover,
+.faq-answer-inner a:hover,
+.service-detail p a:hover,
+.about-top p a:hover,
+.section-header p a:hover,
+.cta-section p a:hover,
+.info-card p a:hover,
+.consent-text p a:hover {
   color: var(--brand-primary);
+  text-decoration-color: currentColor;
+}
+
+/* Op donkere vlakken is het merkblauw te donker; daar het lichte accent. */
+.cta-section p a {
+  color: var(--brand-soft);
+}
+
+.cta-section p a:hover {
+  color: var(--white);
 }
 
 .label {
@@ -848,15 +878,26 @@ li a:hover,
   will-change: opacity, transform;
 }
 
+/* De zoom loopt door zolang de slide zichtbaar is — óók tijdens het uitfaden.
+   Zat de animatie alleen op .active, dan viel ze weg op het moment dat de
+   volgende slide begon en sprong het beeld zichtbaar terug naar zijn
+   beginformaat, precies tijdens de overgang. Omdat beide selectors dezelfde
+   animatie declareren, loopt ze bij het wisselen van klasse gewoon door
+   in plaats van opnieuw te starten.
+
+   Lineair, niet uitdempend: een versnellende of afremmende zoom valt op,
+   een gelijkmatige niet. De duur ligt ruim boven het wisselinterval, zodat
+   het einde van de beweging nooit in beeld komt. */
+.hero-slide.active,
+.hero-slide.slide-exiting,
+.page-hero-slide.active,
+.page-hero-slide.slide-exiting {
+  animation: ken-burns 20s linear forwards;
+}
+
 .hero-slide.active,
 .page-hero-slide.active {
   opacity: 1;
-  animation: ken-burns 9s var(--e-out) forwards;
-}
-
-.hero-slide.slide-exiting,
-.page-hero-slide.slide-exiting {
-  animation: none;
 }
 
 @keyframes ken-burns {
@@ -865,7 +906,7 @@ li a:hover,
   }
 
   to {
-    transform: scale(1.06);
+    transform: scale(1.12);
   }
 }
 
@@ -1095,7 +1136,34 @@ li a:hover,
   }
 }
 
-/* ---------- KAARTEN ---------- */
+/* ---------- KAARTEN ----------
+   Eén regel voor álle kaartvlakken. Stond het hovergedrag per component
+   apart, dan bleef er onvermijdelijk eentje achter — zoals de kaartjes met
+   bijkomende kosten, die als enige niet reageerden. Voeg je een nieuw
+   kaarttype toe, zet het dan in deze twee lijsten. */
+.service-card,
+.fact,
+.process-step,
+.pricing-card,
+.pricing-extra-card,
+.info-card {
+  transition: transform var(--t-base) var(--e-out),
+    box-shadow var(--t-base) var(--e-out),
+    border-color var(--t-base) var(--e-out);
+}
+
+.service-card:hover,
+.service-card:focus-visible,
+.fact:hover,
+.process-step:hover,
+.pricing-card:hover,
+.pricing-extra-card:hover,
+.info-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--sh-3);
+  border-color: transparent;
+}
+
 .services-grid {
   display: grid;
   gap: var(--sp-5);
@@ -1118,9 +1186,6 @@ li a:hover,
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
-  transition: transform var(--t-base) var(--e-out),
-    box-shadow var(--t-base) var(--e-out),
-    border-color var(--t-base) var(--e-out);
 }
 
 .service-card::before {
@@ -1134,15 +1199,8 @@ li a:hover,
   transition: transform var(--t-base) var(--e-out);
 }
 
-a.service-card:hover,
-a.service-card:focus-visible {
-  transform: translateY(-4px);
-  box-shadow: var(--sh-3);
-  border-color: transparent;
-}
-
-a.service-card:hover::before,
-a.service-card:focus-visible::before {
+.service-card:hover::before,
+.service-card:focus-visible::before {
   transform: scaleX(1);
 }
 
@@ -1168,7 +1226,7 @@ a.service-card:focus-visible::before {
   transition: background var(--t-base) var(--e-out), color var(--t-base) var(--e-out);
 }
 
-a.service-card:hover .service-icon {
+.service-card:hover .service-icon {
   background: var(--brand-primary);
   color: var(--white);
 }
@@ -1225,19 +1283,10 @@ a.service-card:hover .service-icon {
   object-fit: cover;
 }
 
-/* Het portret is een uitsnede zonder achtergrond. Op wit met een slagschaduw
-   leest dat als een fout; een getinte vlakvulling maakt het bewust. Contain in
-   plaats van cover, zodat er niets van de persoon wegvalt. */
-.service-detail-visual--portrait {
-  background: var(--brand-surface);
-  border: 1px solid var(--line);
-  box-shadow: none;
-}
-
+/* Staand portret op de verhouding van de bron, zodat er niets wordt
+   weggesneden en de compositie blijft zoals hij gefotografeerd is. */
 .service-detail-visual--portrait img {
-  aspect-ratio: 1 / 1;
-  object-fit: contain;
-  padding: var(--sp-5) var(--sp-5) 0;
+  aspect-ratio: 3 / 4;
 }
 
 /* Wachtblok tot er een echte opdrachtfoto is.
@@ -1268,18 +1317,6 @@ a.service-card:hover .service-icon {
   font-size: var(--fs-sm);
   font-weight: 500;
   max-width: 28ch;
-}
-
-/* Toelichting boven een galerij — zegt wat je ziet voordat je het beoordeelt. */
-.section-note {
-  max-width: var(--w-read);
-  margin: 0 auto var(--sp-6);
-  padding: var(--sp-4) var(--sp-5);
-  background: var(--slate-surface);
-  border-left: 3px solid var(--slate-primary);
-  border-radius: 0 var(--r-md) var(--r-md) 0;
-  font-size: var(--fs-sm);
-  color: var(--slate-ink);
 }
 
 /* ---------- OVER ---------- */
@@ -1313,12 +1350,6 @@ a.service-card:hover .service-icon {
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  transition: transform var(--t-base) var(--e-out), box-shadow var(--t-base) var(--e-out);
-}
-
-.fact:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--sh-3);
 }
 
 .fact strong {
@@ -1349,6 +1380,7 @@ a.service-card:hover .service-icon {
   overflow: hidden;
   border-radius: var(--r-md);
   background: var(--surface);
+  transition: box-shadow var(--t-base) var(--e-out);
 }
 
 .home-collage-item img {
@@ -1356,6 +1388,11 @@ a.service-card:hover .service-icon {
   height: 100%;
   object-fit: cover;
   transition: transform var(--t-slow) var(--e-out);
+}
+
+.home-collage-item:hover,
+.home-collage-item:focus-visible {
+  box-shadow: var(--sh-3);
 }
 
 .home-collage-item:hover img,
@@ -1399,12 +1436,6 @@ a.service-card:hover .service-icon {
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  transition: transform var(--t-base) var(--e-out), box-shadow var(--t-base) var(--e-out);
-}
-
-.process-step:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--sh-3);
 }
 
 .process-num {
@@ -1503,12 +1534,6 @@ a.service-card:hover .service-icon {
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  transition: transform var(--t-base) var(--e-out), box-shadow var(--t-base) var(--e-out);
-}
-
-.pricing-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--sh-3);
 }
 
 .pricing-card--popular {
@@ -1727,14 +1752,6 @@ a.service-card:hover .service-icon {
   color: var(--on-dark-muted);
 }
 
-.cta-section p a {
-  color: var(--brand-soft);
-}
-
-.cta-section p a:hover {
-  color: var(--white);
-}
-
 .cta-section .btn {
   margin: 0 var(--sp-2);
 }
@@ -1810,7 +1827,6 @@ a.service-card:hover .service-icon {
 }
 
 .footer-top ul a {
-  position: relative;
   display: inline-block;
   min-height: 24px;
   font-size: var(--fs-sm);
@@ -1818,23 +1834,8 @@ a.service-card:hover .service-icon {
   transition: color var(--t-fast) var(--e-out);
 }
 
-.footer-top ul a::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 2px;
-  width: 0;
-  height: 1px;
-  background: currentColor;
-  transition: width var(--t-base) var(--e-out);
-}
-
 .footer-top ul a:hover {
   color: var(--white);
-}
-
-.footer-top ul a:hover::after {
-  width: 100%;
 }
 
 .footer-bottom {
@@ -1907,6 +1908,13 @@ a.service-card:hover .service-icon {
 
 .input::placeholder {
   color: var(--muted);
+}
+
+/* Ook velden reageren op hover; anders zijn zij het enige bedieningselement
+   op de site dat niets doet als je erover gaat. Geldt meteen voor de
+   custom select, want die trigger draagt dezelfde klasse. */
+.input:hover:not(:focus) {
+  border-color: var(--slate-primary);
 }
 
 .input:focus {
@@ -2125,12 +2133,6 @@ a.service-card:hover .service-icon {
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  transition: transform var(--t-base) var(--e-out), box-shadow var(--t-base) var(--e-out);
-}
-
-.info-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--sh-3);
 }
 
 .info-card h3 {
@@ -2141,10 +2143,6 @@ a.service-card:hover .service-icon {
 .info-card p {
   font-size: var(--fs-sm);
   color: var(--body);
-}
-
-.info-card p a {
-  color: var(--brand-ink);
 }
 
 /* ---------- KAART ---------- */
@@ -2203,11 +2201,13 @@ a.service-card:hover .service-icon {
   transition: transform var(--t-slow) var(--e-out);
 }
 
-.gallery-item:hover {
+.gallery-item:hover,
+.gallery-item:focus-visible {
   box-shadow: var(--sh-3);
 }
 
-.gallery-item:hover img {
+.gallery-item:hover img,
+.gallery-item:focus-visible img {
   transform: scale(1.05);
 }
 

@@ -89,6 +89,28 @@ Wat er wél beweegt: de diashow in de hero, één trage gloedvlek, en hover- en 
 Alles respecteert `prefers-reduced-motion`; onderaan `style.css` staat een CSS-vangnet dat
 álle animatie uitzet bij die voorkeur.
 
+### Hover: één regel voor alle kaarten
+
+In `style.css` staat één blok dat `.service-card`, `.fact`, `.process-step`, `.pricing-card`,
+`.pricing-extra-card` en `.info-card` tegelijk aanspreekt: 4px omhoog met een diepere schaduw.
+Voeg je een nieuw kaarttype toe, zet het dan in **beide** lijsten van dat blok — regelde elk
+component zijn eigen hover, dan bleef er onvermijdelijk eentje achter.
+
+Alles wat je kunt aanwijzen reageert: knoppen, kaarten, foto's, formuliervelden, links en
+navigatie. Alleen echt statische onderdelen (jaartallen in de tijdlijn, opsommingen, het
+wachtblok voor beeld) doen niets — die zijn geen bedieningselement.
+
+### Links
+
+| Waar | Opmaak |
+| --- | --- |
+| Lopende tekst (juridisch, FAQ, voetnoot, CTA-zin, contactkaart, cookiebanner) | onderstreept, `--brand-ink`; op donker `--brand-soft` |
+| Footer, broodkruimels, navigatie, knoppen, fototegels | géén onderstreping, alleen kleurverandering |
+
+Gebruik géén brede selector als `p a, li a`: die raakt ook de footerlijst en de broodkruimels,
+die hun eigen presentatie hebben. Die kregen daardoor twee onderstrepingen over elkaar.
+Nieuwe prozalinks voeg je toe aan het `.prose-link`-blok, of je geeft ze die klasse.
+
 ### Uitlijning
 
 Alles links uitgelijnd — sectiekoppen, tijdlijn, FAQ, formulieren en juridische tekst.

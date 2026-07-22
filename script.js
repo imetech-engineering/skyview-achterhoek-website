@@ -746,17 +746,32 @@
         }
 
         var current = 0;
+
+        /* De eerstvolgende alvast inladen, anders begint de overgang met een
+           foto die nog binnenkomt en zie je hem inpoppen. */
+        function preloadNext() {
+          loadBg(slides[(current + 1) % slides.length]);
+        }
+        preloadNext();
+
         setInterval(function () {
           var outgoing = slides[current];
+          /* Beide klassen in één keer wisselen: de animatie is op .active én
+             .slide-exiting gedeclareerd en loopt daardoor door in plaats van
+             opnieuw te beginnen. */
           outgoing.classList.remove('active');
           outgoing.classList.add('slide-exiting');
 
           current = (current + 1) % slides.length;
           var incoming = slides[current];
+          /* Klassen weghalen en een reflow forceren zet de zoom terug op het
+             begin. Dat gebeurt terwijl deze slide nog volledig doorzichtig is,
+             dus je ziet die sprong niet. */
           incoming.classList.remove('active', 'slide-exiting');
           loadBg(incoming);
           void incoming.offsetWidth;
           incoming.classList.add('active');
+          preloadNext();
 
           setTimeout(function () { outgoing.classList.remove('slide-exiting'); }, fadeMs);
         }, intervalMs);

@@ -152,6 +152,12 @@ De twee donkere blokken zijn het begin en het eind: aandacht vragen en om actie 
   lokale opnames in de eerste galerij — en gebruik alleen die voor hero's en dienstbeelden.
 - **Cachebusting.** `style.css?v=…` staat in alle negen pagina's. Verhoog dat nummer als je
   de stylesheet aanpast, anders zien bestaande bezoekers de oude versie.
+- **De USP-strip hoort binnen `.hero`.** Samen vullen ze precies één scherm (`min-height:
+  100svh`), met de strip tegen de onderrand via `margin-top: auto`. Haal je hem eruit, dan moet
+  je zijn hoogte kennen om op één scherm uit te komen — en die verschilt per breedte. Zo ontstond
+  eerder een witte strook onder de bar op hoge schermen, en werd hij op lage juist afgesneden.
+  Gebruik `svh`, niet `dvh`: die laatste verspringt terwijl de adresbalk van een telefoon
+  in- en uitschuift.
 - **Het zwevende paneel is een flexkolom met begrensde hoogte.** Alleen
   `.floating-panel__fields` mag krimpen en scrollen. Let op: het script wikkelt het formulier
   bij initialisatie in een `.form-feedback-wrap`; die wrapper moet in die keten blijven staan

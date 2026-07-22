@@ -852,14 +852,35 @@ strong {
 }
 
 /* ---------- HERO (homepage) ---------- */
+/* Hero en de strip eronder vormen samen precies één scherm, met de strip
+   tegen de onderrand. De strip zit dáárom binnen .hero: stond hij ernaast,
+   dan moest je zijn hoogte kennen om op 100svh uit te komen — en die hoogte
+   verschilt per breedte (één, twee of vier kolommen). Nu duwt margin-top:auto
+   hem vanzelf naar beneden.
+
+   min-height, geen height: past de inhoud niet (kleine telefoon in liggende
+   stand), dan groeit de hero mee in plaats van tekst af te knippen.
+
+   svh en niet dvh: dvh verandert mee terwijl de adresbalk van een telefoon
+   in- en uitschuift, wat de hele pagina laat verspringen tijdens het scrollen. */
 .hero {
   position: relative;
   display: flex;
-  align-items: center;
-  min-height: 88svh;
-  padding: calc(var(--header-h) + var(--sp-8)) 0 var(--sp-9);
+  flex-direction: column;
+  min-height: 100svh;
+  padding: calc(var(--header-h) + var(--sp-8)) 0 0;
   overflow: hidden;
   background: var(--dark);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: var(--sp-8);
 }
 
 .hero-slides,
@@ -953,13 +974,11 @@ strong {
   }
 }
 
-.hero-content {
-  position: relative;
-  z-index: 2;
-}
-
 .hero-badge {
   display: inline-flex;
+  /* .hero-content is een flexkolom en rekt zijn kinderen standaard op; zonder
+     dit wordt de pil zo breed als de hero. */
+  align-self: flex-start;
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-4);
@@ -1088,6 +1107,9 @@ strong {
 
 /* ---------- USP-STRIP ---------- */
 .usp-strip {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
   background: var(--dark-2);
   border-top: 1px solid var(--on-dark-line);
 }
@@ -1127,15 +1149,15 @@ strong {
   color: var(--on-dark-muted);
 }
 
+/* Twee kolommen tot en met de kleinste schermen. Vier rijen onder elkaar
+   maakte de strip ruim 300px hoog, en binnen een schermvullende hero blijft
+   er dan te weinig over voor de kop. */
 @media (max-width: 900px) {
   .usp-strip .wrap {
     grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 520px) {
-  .usp-strip .wrap {
-    grid-template-columns: 1fr;
+    gap: var(--sp-4);
+    padding-top: var(--sp-5);
+    padding-bottom: var(--sp-5);
   }
 }
 
@@ -2713,6 +2735,24 @@ strong {
 @media (max-width: 900px) {
   .hero h1 {
     max-width: none;
+  }
+
+  /* Op een telefoon is de hoogte krap. De verticale ruimte iets aanhalen
+     zodat hero én strip binnen één scherm blijven; groeit de inhoud er toch
+     overheen, dan schuift de strip gewoon onder de vouw in plaats van dat er
+     tekst wegvalt. */
+  .hero {
+    padding-top: calc(var(--header-h) + var(--sp-5));
+  }
+
+  .hero-content {
+    padding-bottom: var(--sp-5);
+  }
+
+  .hero-stats {
+    gap: var(--sp-6);
+    margin-top: var(--sp-6);
+    padding-top: var(--sp-5);
   }
 
   .service-detail,

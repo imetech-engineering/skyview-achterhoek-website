@@ -602,6 +602,261 @@
     });
   }
 
+  /* ===== REISKOSTEN-CALCULATOR =====
+     Alleen op de tarievenpagina. Adres-autoaanvulling via Photon (OpenStreetMap),
+     rij-afstand via OSRM. Beide zijn gratis publieke diensten zonder sleutel;
+     valt de route-dienst weg, dan schat de calculator de wegafstand als
+     hemelsbreedte × 1,3 en zegt dat er ook bij. */
+  function initReiskosten() {
+    var root = document.querySelector('[data-reiskosten]');
+    if (!root) return;
+
+    var ORIGIN = { lat: 51.9105027, lon: 6.5720342 }; // Vierde Broekdijk 1, Aalten
+    var FREE_KM = 15;      // binnen deze straal geen reiskosten
+    var RATE = 0.35;       // euro per kilometer
+    var TRIP = 2;          // retour: heen en terug
+    var STARTUP = 50;      // opstart buiten de regio (> FREE_KM)
+    var ROAD_FACTOR = 1.3; // benadering wegafstand t.o.v. hemelsbreedte
+
+    var euro = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' });
+
+    var form = root.querySelector('[data-reiskosten-form]');
+    var input = root.querySelector('#reiskosten-adres');
+    var list = root.querySelector('#reiskosten-suggesties');
+    var submit = root.querySelector('.reiskosten__submit');
+    var status = root.querySelector('[data-reiskosten-status]');
+    var result = root.querySelector('[data-reiskosten-result]');
+    var out = {
+      address: root.querySelector('[data-reiskosten-address]'),
+      distance: root.querySelector('[data-reiskosten-distance]'),
+      travel: root.querySelector('[data-reiskosten-travel]'),
+      startupRow: root.querySelector('[data-reiskosten-startup-row]'),
+      startup: root.querySelector('[data-reiskosten-startup]'),
+      total: root.querySelector('[data-reiskosten-total]')
+    };
+
+    var suggestions = [];
+    var activeIndex = -1;
+    var chosen = null;       // gekozen suggestie {label, lat, lon}
+    var debounceTimer = null;
+    var lastQuery = '';
+
+    function setStatus(msg, isError) {
+      if (!msg) {
+        status.hidden = true;
+        status.textContent = '';
+        status.classList.remove('is-error');
+        return;
+      }
+      status.hidden = false;
+      status.textContent = msg;
+      status.classList.toggle('is-error', !!isError);
+    }
+
+    function closeList() {
+      list.hidden = true;
+      list.innerHTML = '';
+      input.setAttribute('aria-expanded', 'false');
+      activeIndex = -1;
+      suggestions = [];
+    }
+
+    function labelFor(props) {
+      var line1 = [props.name || props.street, props.housenumber].filter(Boolean).join(' ');
+      var line2 = [props.postcode, props.city || props.town || props.village || props.county].filter(Boolean).join(' ');
+      return { line1: line1 || props.city || props.name || '', line2: line2 };
+    }
+
+    function renderSuggestions() {
+      list.innerHTML = '';
+      suggestions.forEach(function (s, i) {
+        var li = document.createElement('li');
+        li.className = 'address-suggest__option';
+        li.setAttribute('role', 'option');
+        li.id = 'reiskosten-optie-' + i;
+        li.setAttribute('aria-selected', i === activeIndex ? 'true' : 'false');
+        li.classList.toggle('is-active', i === activeIndex);
+        li.innerHTML = s.line2
+          ? escapeHtml(s.line1) + '<small>' + escapeHtml(s.line2) + '</small>'
+          : escapeHtml(s.line1);
+        li.addEventListener('mousedown', function (e) {
+          e.preventDefault(); // voorkomt blur vóór de klik
+          pick(i);
+        });
+        list.appendChild(li);
+      });
+      list.hidden = suggestions.length === 0;
+      input.setAttribute('aria-expanded', suggestions.length ? 'true' : 'false');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function fetchSuggestions(query) {
+      /* Geen lang-parameter: Photon ondersteunt alleen default/de/en/fr, en
+         'default' geeft de lokale naam — voor Nederland dus gewoon Nederlands. */
+      var url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(query) +
+        '&limit=6&lat=' + ORIGIN.lat + '&lon=' + ORIGIN.lon;
+      return fetch(url)
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+        .then(function (data) {
+          return (data.features || [])
+            .filter(function (f) {
+              var c = f.properties && f.properties.countrycode;
+              return !c || c === 'NL' || c === 'DE'; // Achterhoek grenst aan Duitsland
+            })
+            .map(function (f) {
+              var lbl = labelFor(f.properties || {});
+              return { line1: lbl.line1, line2: lbl.line2, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] };
+            })
+            .filter(function (s) { return s.line1; })
+            /* Photon geeft dezelfde plaats vaak meerdere keren terug (kern plus
+               wijken zonder postcode). Op weergavelabel ontdubbelen scheelt ruis. */
+            .filter(function (s, i, arr) {
+              var key = (s.line1 + '|' + s.line2).toLowerCase();
+              return arr.findIndex(function (o) { return (o.line1 + '|' + o.line2).toLowerCase() === key; }) === i;
+            });
+        });
+    }
+
+    function haversine(a, b) {
+      var R = 6371;
+      var dLat = (b.lat - a.lat) * Math.PI / 180;
+      var dLon = (b.lon - a.lon) * Math.PI / 180;
+      var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+    }
+
+    /* Rij-afstand in km via OSRM; faalt dat, dan een benadering. */
+    function roadDistance(dest) {
+      var url = 'https://router.project-osrm.org/route/v1/driving/' +
+        ORIGIN.lon + ',' + ORIGIN.lat + ';' + dest.lon + ',' + dest.lat + '?overview=false';
+      return fetch(url)
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+        .then(function (data) {
+          if (!data.routes || !data.routes.length) return Promise.reject();
+          return { km: data.routes[0].distance / 1000, geschat: false };
+        })
+        .catch(function () {
+          return { km: haversine(ORIGIN, dest) * ROAD_FACTOR, geschat: true };
+        });
+    }
+
+    function calculate(dest) {
+      setStatus('Afstand berekenen…');
+      submit.classList.add('is-loading');
+      submit.disabled = true;
+      roadDistance(dest).then(function (res) {
+        var km = res.km;
+        var travel = km <= FREE_KM ? 0 : km * TRIP * RATE;
+        var startup = km > FREE_KM ? STARTUP : 0;
+        var total = travel + startup;
+
+        out.address.textContent = dest.label;
+        out.distance.textContent = km.toFixed(1).replace('.', ',') + ' km' + (res.geschat ? ' (geschat)' : '');
+        out.travel.textContent = travel === 0 ? 'Gratis — binnen 15 km' : euro.format(travel);
+        if (startup > 0) {
+          out.startupRow.hidden = false;
+          out.startup.textContent = euro.format(startup);
+        } else {
+          out.startupRow.hidden = true;
+        }
+        out.total.textContent = total === 0 ? 'Gratis' : euro.format(total);
+
+        result.hidden = false;
+        setStatus(res.geschat
+          ? 'De route-service was even niet bereikbaar; dit is een schatting. Voor een exacte prijs mail of bel me gerust.'
+          : '');
+        trackGtagEvent('reiskosten_berekend', { afstand_km: Math.round(km), totaal: Math.round(total) });
+      }).catch(function () {
+        setStatus('Berekenen lukte niet. Probeer het later opnieuw of vraag een offerte aan.', true);
+      }).then(function () {
+        submit.classList.remove('is-loading');
+        submit.disabled = false;
+      });
+    }
+
+    function pick(i) {
+      var s = suggestions[i];
+      if (!s) return;
+      chosen = s;
+      input.value = s.line2 ? s.line1 + ', ' + s.line2 : s.line1;
+      closeList();
+      calculate({ lat: s.lat, lon: s.lon, label: input.value });
+    }
+
+    input.addEventListener('input', function () {
+      chosen = null;
+      var q = input.value.trim();
+      if (debounceTimer) clearTimeout(debounceTimer);
+      if (q.length < 3) { closeList(); return; }
+      debounceTimer = setTimeout(function () {
+        lastQuery = q;
+        fetchSuggestions(q).then(function (items) {
+          if (q !== lastQuery) return; // verouderd antwoord negeren
+          suggestions = items;
+          activeIndex = -1;
+          renderSuggestions();
+        }).catch(function () { closeList(); });
+      }, 250);
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (list.hidden || !suggestions.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIndex = Math.min(activeIndex + 1, suggestions.length - 1);
+        renderSuggestions();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIndex = Math.max(activeIndex - 1, 0);
+        renderSuggestions();
+      } else if (e.key === 'Enter' && activeIndex >= 0) {
+        e.preventDefault();
+        pick(activeIndex);
+      } else if (e.key === 'Escape') {
+        closeList();
+      }
+    });
+
+    input.addEventListener('blur', function () {
+      setTimeout(closeList, 120);
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (chosen) {
+        calculate({ lat: chosen.lat, lon: chosen.lon, label: input.value });
+        return;
+      }
+      var q = input.value.trim();
+      if (q.length < 3) {
+        setStatus('Vul eerst een adres of plaats in.', true);
+        input.focus();
+        return;
+      }
+      /* Niets gekozen uit de lijst: pak de beste treffer voor de ingetypte tekst. */
+      setStatus('Adres opzoeken…');
+      fetchSuggestions(q).then(function (items) {
+        if (!items.length) {
+          setStatus('Dat adres kon ik niet vinden. Controleer de spelling of vraag een offerte aan.', true);
+          return;
+        }
+        var s = items[0];
+        input.value = s.line2 ? s.line1 + ', ' + s.line2 : s.line1;
+        closeList();
+        calculate({ lat: s.lat, lon: s.lon, label: input.value });
+      }).catch(function () {
+        setStatus('Opzoeken lukte niet. Probeer het later opnieuw of vraag een offerte aan.', true);
+      });
+    });
+  }
+
   /* ===== INITIALISATIE ===== */
   function init() {
     initWeb3ContactForm(
@@ -618,6 +873,7 @@
 
     initCustomSelects();
     initFaqAccordion();
+    initReiskosten();
 
     /* Uitgaande klikken meten */
     document.addEventListener('click', function (e) {

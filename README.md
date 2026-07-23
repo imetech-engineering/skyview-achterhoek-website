@@ -166,6 +166,13 @@ De twee donkere blokken zijn het begin en het eind: aandacht vragen en om actie 
 - **FAQ: er staat er altijd één open.** De klasse `.faq-open` wordt een frame later gezet voor
   de hoogte-overgang, dus die is géén betrouwbare status. Elke lijst houdt zelf bij welk item
   open is; gebruik die referentie, niet de klasse.
+- **Reiskosten-calculator** (tarievenpagina, `initReiskosten` in `script.js`). Rekent vanaf
+  Vierde Broekdijk 1 (`ORIGIN`, lat/lon vast in de code). Prijsregels als constanten bovenaan de
+  functie: binnen 15 km gratis, daarboven `afstand × 2 × €0,35` (retour) plus €50 opstart.
+  Adres-suggesties via Photon (Komoot, OSM) — géén `lang`-parameter, want die ondersteunt alleen
+  default/de/en/fr. Rij-afstand via OSRM; valt die weg, dan hemelsbreedte × 1,3 met het label
+  "(geschat)". Beide zijn gratis publieke diensten zonder sleutel. Wijzig je een tarief hier, pas
+  dan ook de kaartjes in `tarieven.html` en de FAQ aan.
 - **Formulieren** lopen via Web3Forms (`access_key` staat in de HTML). Analytics laadt pas
   na toestemming via de cookiebanner.
 

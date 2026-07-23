@@ -23,7 +23,7 @@
   <link rel="icon" href="images/favicon-16x16.png" sizes="16x16" type="image/png" />
   <link rel="canonical" href="https://skyviewachterhoek.nl/tarieven.html">
   <link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20260722g">
+  <link rel="stylesheet" href="style.css?v=20260723a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -157,6 +157,56 @@
             <h3>Extra nabewerking</h3>
             <p>Voor uitgebreidere bewerking, extra exports of spoedlevering.</p>
           </div>
+        </div>
+
+        <div class="reiskosten" data-reiskosten>
+          <div class="reiskosten__intro">
+            <h3>Bereken je reiskosten</h3>
+            <p>Vul je adres of plaats in — je ziet meteen een indicatie van de reiskosten vanaf Vierde Broekdijk&nbsp;1 in Aalten.</p>
+          </div>
+
+          <form class="reiskosten__form" data-reiskosten-form novalidate>
+            <div class="form-group reiskosten__field">
+              <label for="reiskosten-adres">Adres of plaats</label>
+              <div class="address-suggest">
+                <input type="text" id="reiskosten-adres" class="input" autocomplete="off" spellcheck="false"
+                  placeholder="Bijv. Winterswijk of Markt 1, Doetinchem"
+                  role="combobox" aria-autocomplete="list" aria-expanded="false"
+                  aria-controls="reiskosten-suggesties" />
+                <ul class="address-suggest__list" id="reiskosten-suggesties" role="listbox" hidden></ul>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary reiskosten__submit">Bereken</button>
+          </form>
+
+          <p class="reiskosten__status" data-reiskosten-status role="status" aria-live="polite" hidden></p>
+
+          <div class="reiskosten__result" data-reiskosten-result hidden>
+            <p class="reiskosten__result-address" data-reiskosten-address></p>
+            <dl class="reiskosten__rows">
+              <div class="reiskosten__row">
+                <dt>Afstand over de weg <span>(enkele reis)</span></dt>
+                <dd data-reiskosten-distance></dd>
+              </div>
+              <div class="reiskosten__row">
+                <dt>Reiskosten <span>(heen en terug)</span></dt>
+                <dd data-reiskosten-travel></dd>
+              </div>
+              <div class="reiskosten__row" data-reiskosten-startup-row>
+                <dt>Opstart buiten de regio</dt>
+                <dd data-reiskosten-startup></dd>
+              </div>
+              <div class="reiskosten__row reiskosten__row--total">
+                <dt>Totaal bijkomend</dt>
+                <dd data-reiskosten-total></dd>
+              </div>
+            </dl>
+          </div>
+
+          <p class="reiskosten__note">
+            Indicatie op basis van de snelste route. De definitieve reiskosten staan in je offerte.
+            Nabewerking (€60/uur) en spoed zijn hier niet meegerekend.
+          </p>
         </div>
 
         <p class="pricing-footnote">

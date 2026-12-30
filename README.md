@@ -32,6 +32,7 @@ Een prijs of telefoonnummer staat maar op een plek. De pagina's, structured data
 
 ## Afspraken
 
+- De foto's van de drones zelf (`dji-*`, pagina Over Ivo) zijn van Wikimedia Commons: naam en licentie moeten erbij blijven staan.
 - Alleen echte dronefoto's in het portfolio en bij diensten. Geen AI-beeld dat voor eigen werk kan doorgaan.
 - Prijzen altijd met en zonder btw. Particulieren moeten de prijs inclusief btw kunnen zien.
 - De site plaatst geen cookies en heeft daarom geen cookiebanner. Komt er analyse bij, pas dan ook de privacyverklaring aan.

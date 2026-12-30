@@ -235,9 +235,9 @@ const over = {
   <p>Bel je, dan krijg je mij. Ik vlieg zelf, ik bewerk de foto's zelf en ik lever ze zelf aan.</p>
   <p class="knoppen"><a class="knop" href="/contact/">Neem contact op</a><a class="tekstlink" href="${bedrijf.linkedin}" rel="noopener">Ivo op LinkedIn</a></p></div>
 </div></section>
-<section class="deel deel-mist"><div class="wrap"><h2>Waar ik mee vlieg</h2><dl class="voorwie voorwie-2">
-<div><dt>DJI Mini 2</dt><dd>Voor foto's en dakinspecties. Hij weegt minder dan 250 gram en is stil, en mag daardoor dichter bij bebouwing vliegen dan zwaardere drones.</dd></div>
-<div><dt>DJI Neo 2</dt><dd>Voor video. Hij kan een persoon of voertuig volgen en maakt vloeiende beelden van dichtbij.</dd></div></dl></div></section>
+<section class="deel deel-mist"><div class="wrap"><h2>Waar ik mee vlieg</h2><div class="drones">
+<article>${beeld('dji-mini-2', 'DJI Mini 2 in de lucht boven een grasveld', { sizes: '(min-width: 961px) 45vw, 100vw' })}<div><h3>DJI Mini 2</h3><p>Voor foto's en dakinspecties. Hij weegt minder dan 250 gram en is stil, en mag daardoor dichter bij bebouwing vliegen dan zwaardere drones.</p><p class="fotobron">Foto: <a href="https://commons.wikimedia.org/wiki/File:DJI_Mini_2_in_flight.jpg" rel="noopener">Robert Myers</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/au/" rel="noopener">CC BY-SA 3.0 AU</a>, bijgesneden</p></div></article>
+<article>${beeld('dji-neo-2', 'DJI Neo 2 van voren in de lucht, met de camera en sensoren zichtbaar', { sizes: '(min-width: 961px) 45vw, 100vw' })}<div><h3>DJI Neo 2</h3><p>Voor video. Hij kan een persoon of voertuig volgen en maakt vloeiende beelden van dichtbij.</p><p class="fotobron">Foto: <a href="https://commons.wikimedia.org/wiki/File:DJI_NEO_2_in_flight.jpg" rel="noopener">BAVhah</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>, bijgesneden</p></div></article></div></div></section>
 ${slot('Kennismaken?', 'Bel me of stuur een bericht. Op werkdagen reageer ik binnen 24 uur.')}`,
 };
 
@@ -287,7 +287,7 @@ const voorwaarden = juridisch('/algemene-voorwaarden/', 'Algemene voorwaarden', 
 const disclaimer = juridisch('/disclaimer/', 'Disclaimer', 'Over de informatie en het beeldmateriaal op de website van SkyView Achterhoek.', `
 <h2>Informatie op deze website</h2><p>Ik houd de informatie zo goed mogelijk actueel, maar je kunt er geen rechten aan ontlenen. Levertijden en specificaties zijn indicatief. De prijs in je offerte is leidend.</p>
 <h2>Offertes</h2><p>Offertes zijn vrijblijvend, tenzij we iets anders afspreken. Een opdracht komt tot stand na schriftelijke bevestiging.</p>
-<h2>Beeldmateriaal</h2><p>Alle dronefoto's op deze website heb ik zelf gemaakt. Foto's van buiten de Achterhoek staan apart in het portfolio. Overnemen mag alleen met toestemming. De kaart van het werkgebied gebruikt gemeentegrenzen van CBS en Kadaster (CC BY 4.0) en landsgrenzen van Natural Earth.</p>
+<h2>Beeldmateriaal</h2><p>Alle foto's die vanuit de lucht zijn genomen heb ik zelf gemaakt. De twee foto's van de drones zelf, op de pagina Over Ivo, zijn van andere makers; hun naam en licentie staan erbij. Foto's van buiten de Achterhoek staan apart in het portfolio. Overnemen mag alleen met toestemming. De kaart van het werkgebied gebruikt gemeentegrenzen van CBS en Kadaster (CC BY 4.0) en landsgrenzen van Natural Earth.</p>
 <h2>Vliegen volgens de regels</h2><p>Ik vlieg volgens de Europese droneregels in de Open categorie, met de vliegbewijzen A1/A3 en A2. Per opdracht controleer ik vooraf of er op de locatie beperkingen gelden.</p>
 <h2>Volledige tekst</h2><p><a class="tekstlink" href="/files/disclaimer-2025.pdf">Disclaimer 2025 (pdf)</a></p>${gegevens}`);
 

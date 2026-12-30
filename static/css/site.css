@@ -192,7 +192,7 @@ summary::after { content: ''; flex: none; width: .7rem; height: .7rem; margin: .
 
 /* Voet */
 .voet { background: var(--nacht); color: #c4d3dc; padding-block: 4rem 2rem; font-size: 1rem; } .voet a { color: #e9f1f5; text-decoration: none; } .voet a:hover { color: var(--ijs); }
-.voet h2 { font-size: 1rem; color: #fff; font-stretch: 100%; letter-spacing: 0; margin-bottom: .8rem; } .voet li { padding: .2rem 0; }
+.voet h2 { font-size: 1rem; color: #fff; font-stretch: 100%; letter-spacing: 0; margin-bottom: .8rem; } .voet li { padding: .2rem 0; } .voet :is(li, address, .voet-raster) a { display: inline-block; padding-block: .2rem; }
 .voet-raster { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 2.5rem; } .voet-merk img { width: 210px; margin-bottom: 1.25rem; } .voet-merk p { max-width: 30ch; }
 .voet-onder { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; margin-top: 3rem; font-size: .9rem; } .voet-onder ul { display: flex; gap: 1.25rem; } .voet-onder p { margin: 0; padding: .2rem 0; }
 .mobielbalk { display: none; }
@@ -248,6 +248,7 @@ input:not([type=radio], [type=checkbox]), textarea { width: 100%; font: inherit;
 .contactwegen { display: grid; gap: .75rem; } @media (min-width: 961px) { .contactwegen { position: sticky; top: 6.5rem; } } .contactwegen a { display: grid; grid-template-columns: 3.1rem 1fr; gap: 1.1rem; align-items: center; padding: 1.1rem; border-radius: 12px; background: var(--mist); color: var(--tekst); overflow-wrap: anywhere; transition: background .25s, color .25s; } .contactwegen b { display: block; color: var(--nacht); font-size: 1.1rem; transition: color .25s; } .contactwegen .icoon { box-sizing: content-box; padding: .8rem; border-radius: 50%; background: var(--inkt); color: #fff; transition: rotate .4s var(--rust); } .contactwegen a:hover { background: var(--nacht); color: #dfe9f1; } .contactwegen a:hover b { color: #fff; } .contactwegen a:hover .icoon { rotate: -10deg; }
 .formulier { display: grid; grid-template-columns: 1fr 1fr; gap: 1.35rem 1.25rem; align-content: start; } .formulier fieldset, .veld-breed { grid-column: 1 / -1; } fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } .veld label { display: block; margin-bottom: .35rem; }
 .keuzes { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; } .keuzes input { position: absolute; opacity: 0; } .keuzes span { display: block; padding: .65rem 1.1rem; border: 1.5px solid #8296a3; border-radius: 6px; font-weight: 550; cursor: pointer; transition: .2s; } .keuzes span:hover { border-color: var(--inkt); color: var(--inkt); } .keuzes :checked + span { background: var(--inkt); border-color: var(--inkt); color: #fff; } .keuzes :focus-visible + span { outline: 3px solid var(--blauw); outline-offset: 3px; }
+.veldfout { margin: .5rem 0 0 !important; color: var(--fout) !important; font-size: 1rem; font-weight: 600; } .formulier [aria-invalid=true]:not([type=radio]) { border-color: var(--fout); } .formulier-melding a { color: inherit; } .kaartkiezer button:disabled { opacity: .5; cursor: not-allowed; }
 .formulier-melding { margin: 1rem 0 0; font-weight: 600; color: var(--fout); } .formulier-melding:empty { display: none; } .veld-breed .klein { margin-top: 1rem; }
 .verzonden { padding: 2.5rem; background: #d6e9fb; border-radius: 10px; color: var(--nacht); align-self: start; }
 .juridisch { padding-block: clamp(2.5rem, 5vw, 4rem) var(--deel); } .juridisch > .intro { max-width: 44rem; } .juridisch h2 { font-size: 1.35rem; margin: 2.2rem 0 .6rem; } .juridisch ul { list-style: disc; padding-left: 1.2rem; max-width: 62ch; }
@@ -272,3 +273,4 @@ input:not([type=radio], [type=checkbox]), textarea { width: 100%; font: inherit;
   .lichtbak figure { padding-inline: .5rem; } .lb-vorige, .lb-volgende { top: auto !important; bottom: 4rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after, ::view-transition-group(*) { animation: none !important; transition: none !important; } }
+a[href^="tel:"] { white-space: nowrap; }

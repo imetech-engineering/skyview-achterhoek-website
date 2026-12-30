@@ -101,7 +101,10 @@ export const echteKaart = async (doel, { lat, lon, grens, zoom, opKlik, drone })
       const stap = (t) => { if (n !== loop) return; const p = Math.min(1, (t - t0) / D), q = p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2; vlieger.setLngLat([van.lng + (lo - van.lng) * q, van.lat + (la - van.lat) * q]); vlieger.setOffset([0, van.lng === lon && van.lat === lat ? -34 - 32 * q : -66]); kantel.style.rotate = `${Math.sin(p * Math.PI) * schuin}deg`; if (p < 1) requestAnimationFrame(stap); }; requestAnimationFrame(stap);
       return bijstellen;
     },
-    weg(p) {
+    /* De plek geldt niet meer: speld en route weg, drone terug naar Aalten. */
+    wis() { loop++; clearTimeout(straks); plek = punten = null; route = false; toonRoute(null); speld.remove(); vlieger.setLngLat(thuis).setOffset([0, -34]); kantel.style.rotate = '0deg'; },
+    weg(p, land) {
+      const buiten = land === 'DE', fotoknop = kiezer.children[1]; if (buiten) lucht(false); fotoknop.disabled = buiten; fotoknop.title = buiten ? 'De luchtfoto is er alleen voor Nederland' : '';
       punten = p; if (route) heleRoute(); const n = loop, t0 = performance.now(); if (rustig) return toonRoute(p);
       const stap = (t) => { if (n !== loop) return; const d = Math.min(1, (t - t0) / 1100); toonRoute(p.slice(0, Math.max(2, Math.ceil(p.length * d)))); if (d < 1) requestAnimationFrame(stap); }; requestAnimationFrame(stap);
     },

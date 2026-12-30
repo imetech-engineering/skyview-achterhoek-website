@@ -141,6 +141,7 @@ const dienstPagina = (d) => ({
   <aside class="let-op"><h2>${d.goedOm.kop}</h2><p>${d.goedOm.tekst}</p></aside>
 </section>
 ${proef[d.slug]()}
+${d.keuze ? `<section class="deel wrap tweeluik">${d.keuze.map(([k, t]) => `<div><h2>${k}</h2><p>${t}</p></div>`).join('')}</section>` : ''}
 <section class="deel deel-mist"><div class="wrap"><h2>Voor wie</h2><dl class="voorwie">${d.voorWie.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl></div></section>
 <section class="deel wrap"><h2>Zo gaat het</h2>${stappen}</section>
 <section class="deel deel-mist"><div class="wrap vraagdeel"><div><h2>Vragen over ${d.naam.toLowerCase()}</h2><p><a class="tekstlink" href="/veelgestelde-vragen/">Alle vragen</a></p></div>${vraaglijst(d.vragen)}</div></section>
@@ -207,7 +208,7 @@ const werkgebied = {
 <div><h2>Afstand per plaats</h2><p>Hemelsbreed gemeten. Voor de reiskosten telt de afstand over de weg, die <a href="/tarieven/#reiskosten">bereken je hier</a>.</p>
 <ul class="plaatslijst">${kaartpunten.map((p) => `<li data-plaats="${esc(p.naam)}">${esc(p.naam)} <span>${p.km} km</span></li>`).join('')}</ul></div></div></section>
 <section class="deel wrap tweeluik"><div><h2>Staat je plaats er niet bij?</h2><p>Vraag het gerust. Ook buiten de Achterhoek kom ik langs, en over de grens in Duitsland bekijk ik eerst welke regels daar gelden.</p></div>
-<div><h2>Mag ik er vliegen?</h2><p>Niet overal is vliegen toegestaan. Ik controleer elke locatie voordat ik een offerte stuur, dus je betaalt nooit voor een vlucht die niet mag.</p></div></section>
+<div><h2>Mag ik er vliegen?</h2><p>Niet overal is vliegen toegestaan. Ik controleer elke locatie voordat ik een offerte stuur, dus je betaalt nooit voor een vlucht die niet mag.</p><p><a class="tekstlink" href="/drone-regels-achterhoek/">Waar mag je vliegen in de Achterhoek?</a></p></div></section>
 ${slot('Waar mag ik voor je vliegen?', 'Stuur de locatie door, dan kijk ik of en wanneer het kan.')}`,
 };
 
@@ -217,9 +218,32 @@ const faq = {
   omschrijving: 'Antwoorden over vliegen met een drone in de Achterhoek: waar het mag, wat het kost, slecht weer, privacy van buren, levertijd en reiskosten.',
   schema: [faqSchema([...vragen, ...diensten.flatMap((d) => d.vragen)])],
   body: `${kopband({ kruimel: 'Veelgestelde vragen', h1: 'Veelgestelde vragen', intro: `Staat je vraag er niet bij? Bel me op <a href="tel:${bedrijf.tel}">${bedrijf.telTekst}</a>.`, foto: 'zonnestralen-boerenland-achterhoek' })}
-<section class="deel wrap vraagdeel"><div><h2>Vliegen en afspraken</h2></div>${vraaglijst(vragen)}</section>
+<section class="deel wrap vraagdeel"><div><h2>Vliegen en afspraken</h2><p><a class="tekstlink" href="/drone-regels-achterhoek/">Droneregels in de Achterhoek</a></p></div>${vraaglijst(vragen)}</section>
 ${diensten.map((d) => `<section class="deel wrap vraagdeel deel-krap"><div><h2>${d.naam}</h2><p><a class="tekstlink" href="/${d.slug}/">Naar de pagina</a></p></div>${vraaglijst(d.vragen)}</section>`).join('\n')}
 ${slot('Nog een vraag?', 'Bel of stuur een bericht. Meedenken kost niets.')}`,
+};
+
+/* Uitleg met bronnen. Klopt een regel niet meer, pas dan ook `gecontroleerd` aan. */
+const gecontroleerd = '2026-12-30';
+const regels = {
+  pad: '/drone-regels-achterhoek/', kruimel: 'Droneregels',
+  titel: 'Waar mag je met een drone vliegen in de Achterhoek?',
+  omschrijving: 'Droneregels voor de Achterhoek: natuurgebieden bij Winterswijk en Borculo, bebouwing, hoogte, privacy en wat je zelf kunt nakijken voor je vliegt.',
+  schema: [{ '@type': 'Article', headline: 'Waar mag je met een drone vliegen in de Achterhoek?', datePublished: '2026-12-30', dateModified: gecontroleerd, inLanguage: 'nl-NL', author: { '@id': `${SITE}/over/#ivo` }, publisher: { '@id': `${SITE}/#bedrijf` }, mainEntityOfPage: `${SITE}/drone-regels-achterhoek/`, image: SITE + grootste('boerenland-houtwallen-achterhoek') }],
+  body: `${kopband({ kruimel: 'Droneregels', h1: 'Waar mag je met een drone vliegen in de Achterhoek?', foto: 'boerenland-houtwallen-achterhoek' })}
+<article class="wrap juridisch">
+<p class="intro">Op veel plekken in de Achterhoek mag je vliegen, zolang je je aan de regels van de Open categorie houdt. De grote uitzondering is beschermde natuur, en die ligt hier vaak dichterbij dan je denkt.</p>
+<h2>De basisregels</h2><ul><li>Je vliegt niet hoger dan 120 meter boven de grond.</li><li>Je houdt de drone zelf in het zicht.</li><li>Je vliegt nooit boven een mensenmenigte.</li><li>Heeft je drone een camera, dan moet je je als eigenaar registreren. Dat geldt ook onder de 250 gram, behalve voor speelgoed.</li><li>Komt er ander vliegverkeer aan, dan land je meteen.</li></ul>
+<h2>Natuurgebieden in de Achterhoek</h2><p>De Achterhoek heeft vijf Natura 2000-gebieden waar dit speelt: het Korenburgerveen, Willinks Weust, Bekendelle en het Wooldse Veen rond Winterswijk, en het Stelkampsveld bij Borculo.</p><p>Wie voor de lol vliegt, mag volgens de provincie Gelderland niet in of boven die gebieden komen, en ook niet binnen 100 meter eromheen. Hetzelfde geldt voor het Gelders Natuurnetwerk en de Groene Ontwikkelingszone. Daar vallen ook stukken buitengebied onder die er niet als natuurgebied uitzien. Blijf ook weg bij rustgebieden voor ganzen en weidevogels.</p><p>In het broedseizoen, van 15 maart tot en met 15 augustus, vraagt de provincie recreatieve vliegers om minstens 50 meter hoog te vliegen en 30 meter afstand te houden van mensen en dieren.</p>
+<h2>Vliegen voor een opdracht</h2><p>Voor een losse zakelijke vlucht in zo'n gebied moet de piloot gecertificeerd zijn en vooraf overleggen met de provincie. Ligt je huis, erf of bedrijf in zo'n zone, dan kan een vlucht dus meer voorbereiding vragen. Geef het adres daarom ruim van tevoren door.</p>
+<h2>Boven een dorp of woonwijk</h2><p>Dat hangt af van het gewicht en de klasse van de drone. Met een lichte drone van minder dan 250 gram mag je dichter bij huizen vliegen dan met een zware. Voor foto's en dakinspecties gebruik ik daarom de <a href="/over/">DJI Mini 2</a>.</p>
+<h2>De buren en hun privacy</h2><p>Een drone met camera valt onder dezelfde privacyregels als elke andere camera. Film mensen alleen als ze dat goedvinden. Bij een opdracht richt ik op jouw pand en maak ik herkenbare personen en kentekens onherkenbaar.</p>
+<h2>Zelf een plek controleren</h2><p>Kijk vlak voor je vlucht op een actuele dronekaart, want tijdelijke vliegverboden komen er soms op het laatste moment bij. Kijk daarnaast bij de provincie of de plek in beschermde natuur ligt.</p>
+<ul><li><a href="https://www.rijksoverheid.nl/themas/verkeer-en-vervoer/drone/regels-voor-vliegen-met-drones" rel="noopener">Rijksoverheid: regels voor vliegen met drones</a></li><li><a href="https://www.gelderland.nl/vergunningen/recreatief-en-professioneel-dronegebruik" rel="noopener">Provincie Gelderland: recreatief en professioneel dronegebruik</a></li><li><a href="https://www.natura2000.nl/gebieden/gelderland" rel="noopener">Natura 2000-gebieden in Gelderland</a></li></ul>
+<h2>Liever laten vliegen?</h2><p>Dan zoek ik dit voor je uit, voordat je een offerte krijgt. Bekijk ook het <a href="/werkgebied/">werkgebied</a> en de <a href="/tarieven/">tarieven</a>.</p>
+<p class="klein">Bronnen geraadpleegd op 30 december 2026. Regels veranderen, dus de officiële bronnen gaan altijd voor.</p>
+</article>
+${slot('Twijfel je of het mag?', 'Stuur me het adres. Ik kijk of er gevlogen mag worden en wat daarvoor nodig is.')}`,
 };
 
 const over = {
@@ -303,4 +327,4 @@ const disclaimer = juridisch('/disclaimer/', 'Disclaimer', 'Over de informatie e
 
 const nietGevonden = { pad: '/404.html', noindex: true, titel: 'Pagina niet gevonden | SkyView Achterhoek', omschrijving: 'Deze pagina bestaat niet.', body: `${kopband({ kruimel: 'Niet gevonden', h1: 'Deze pagina is niet gevonden', intro: 'Misschien is het adres verkeerd getypt.', foto: 'zonnestralen-boerenland-achterhoek', klasse: 'kopband-hoog', extra: '<p class="knoppen"><a class="knop" href="/">Naar de homepage</a><a class="knop knop-lijn" href="/contact/">Contact</a></p>' })}` };
 
-export const paginas = [home, ...diensten.map(dienstPagina), portfolioPagina, tarieven, werkgebied, faq, over, contact, privacy, voorwaarden, disclaimer, nietGevonden];
+export const paginas = [home, ...diensten.map(dienstPagina), portfolioPagina, tarieven, werkgebied, regels, faq, over, contact, privacy, voorwaarden, disclaimer, nietGevonden];

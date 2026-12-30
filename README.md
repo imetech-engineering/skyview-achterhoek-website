@@ -43,3 +43,7 @@ Een prijs of telefoonnummer staat maar op een plek. De pagina's, structured data
 - `robots.txt` laat zoekmachines en AI-zoekers toe. `OAI-SearchBot` bepaalt of de site in ChatGPT kan verschijnen.
 - Na elke publicatie meldt `scripts/indexnow.mjs` de pagina's aan bij Bing.
 - `static/CNAME` hoort bij het domein. Het DNS staat bij STRATO: A-record `185.199.108.153`, geen AAAA-record, MX blijft bij STRATO voor de mail.
+
+## Inzoombare kaart
+
+`static/js/kaart.js` toont de kaart bij de reiskosten, in het offerteformulier en op de contactpagina. Bibliotheek: MapLibre GL 6.23.1 in `static/js/maplibre/` (BSD-3). Gegevens: OpenFreeMap (OpenStreetMap), luchtfoto van PDOK. Geen sleutel nodig, geen cookies. Laadt de kaart niet, dan blijft de getekende kaart uit `maakKaart` werken. De bronvermelding op de kaart is verplicht.

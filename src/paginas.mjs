@@ -1,6 +1,6 @@
 import { SITE, WEB3FORMS, bedrijf, diensten, vragen, portfolio, plaatsen, reis, umami, excl, incl } from './gegevens.mjs';
 import { readFileSync } from 'node:fs';
-import { beeld, grootste, beeldMaat, esc, aanbod, faqSchema, kopband, icoon } from './layout.mjs';
+import { beeld, grootste, beeldMaat, esc, aanbod, faqSchema, kopband, icoon, versie } from './layout.mjs';
 
 const gemeenten = JSON.parse(readFileSync(new URL('./gemeenten.json', import.meta.url)));
 
@@ -35,7 +35,7 @@ const maakKaart = (rekenen) => {
   const links = ['Doetinchem', 'Terborg', 'Ulft', 'Vorden', 'Zutphen', "'s-Heerenberg", 'Zelhem', 'Borculo'];
   const g = reis.gratisKm;
   const kx = 111.32 * Math.cos(bedrijf.lat * rad) * s, ky = 111.2 * s;
-  return `<div class="kaart${rekenen ? ' reiskaart' : ''}" data-kaart data-gratis="${g}" data-kx="${kx.toFixed(3)}" data-ky="${ky}">
+  return `<div class="kaart${rekenen ? ' reiskaart' : ''}" data-kaart${rekenen ? ` data-js="/js/kaart.js?v=${versie('js/kaart.js')}"` : ''} data-gratis="${g}" data-kx="${kx.toFixed(3)}" data-ky="${ky}">
   <svg viewBox="${rekenen ? '-62 -100 765 777' : '-60 -95 740 752'}" role="img" aria-label="${rekenen ? 'Kaart waarop je een plek kunt aanklikken. Met het adresveld kan hetzelfde.' : `Kaart van de Achterhoek met de afstand vanaf Aalten naar ${kaartpunten.length} plaatsen`}">${rekenen ? `
     <g class="landen"><g class="be">${landen.be.map((d) => `<path d="${d}"/>`).join('')}</g><g data-land>${landen.de.map((d) => `<path d="${d}"/>`).join('')}</g><g class="nl" data-land>${landen.nl.map((d) => `<path d="${d}"/>`).join('')}</g></g>` : ''}
     <g class="gemeenten" data-land>${Object.values(gemeenten).map((d) => `<path d="${d}"/>`).join('')}</g>
@@ -185,13 +185,13 @@ const tarieven = {
     <div><dt>Extra nabewerking of spoed</dt><dd>€60 per uur, altijd vooraf besproken.</dd></div>
   </dl><p class="klein">Bedragen exclusief btw.</p></div></section>
 <section class="deel deel-nacht" id="reiskosten"><div class="wrap reisdeel" data-reis data-lat="${bedrijf.lat}" data-lon="${bedrijf.lon}" data-gratis="${reis.gratisKm}" data-km="${reis.perKm}" data-opstart="${reis.opstart}">
-  <div><h2>Bereken je reiskosten</h2><p>Klik je plek aan op de kaart of vul een adres in. Verder weg dan de Achterhoek mag ook.</p>
+  <div><h2>Bereken je reiskosten</h2><p>Vul je adres in, of zoom in en klik je eigen huis aan. Verder weg dan de Achterhoek mag ook.</p>
   <div class="reis">
     <form novalidate><label for="reis-adres">Adres of plaats</label>
       <div class="reis-veld"><input id="reis-adres" type="text" autocomplete="off" spellcheck="false" placeholder="Bijvoorbeeld Markt 1, Doetinchem" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="reis-lijst"><button class="knop" type="submit">Bereken</button><ul id="reis-lijst" role="listbox" aria-label="Gevonden adressen" hidden></ul></div>
     </form>
     <div class="reis-uitkomst" role="status" aria-live="polite"><p>Kies een plek en je ziet direct wat de rit kost.</p></div>
-    <p class="klein">Je keuze gaat naar OpenStreetMap-diensten (Photon en OSRM) om de afstand te berekenen. Het bedrag is een indicatie, exclusief btw.</p>
+    <p class="klein">De kaart en de berekening gebruiken OpenFreeMap, PDOK, Photon en OSRM. Het bedrag is een indicatie, exclusief btw.</p>
   </div></div>
   ${maakKaart(true)}
 </div></section>
@@ -257,7 +257,13 @@ const contact = {
     <input type="hidden" name="access_key" value="${WEB3FORMS}"><input type="hidden" name="subject" value="Offerteaanvraag via skyviewachterhoek.nl"><input type="hidden" name="from_name" value="Website SkyView Achterhoek">
     <input class="vh" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
     <fieldset><legend>Waar gaat het om?</legend><div class="keuzes">${[...diensten.map((d) => [d.slug, d.naam]), ['anders', 'Iets anders']].map(([v, n]) => `<label><input type="radio" name="dienst" value="${n}" data-slug="${v}" required><span>${n}</span></label>`).join('')}</div></fieldset>
-    <div class="veld"><label for="f-locatie">Adres of plaats van de opdracht</label><input id="f-locatie" name="locatie" type="text" required></div>
+    <div class="veld-breed veld plekveld" data-reis data-lat="${bedrijf.lat}" data-lon="${bedrijf.lon}" data-gratis="${reis.gratisKm}" data-km="${reis.perKm}" data-opstart="${reis.opstart}"><label for="f-locatie">Adres of plaats van de opdracht</label>
+      <div class="reis-veld"><input id="f-locatie" name="locatie" required type="text" autocomplete="off" spellcheck="false" placeholder="Bijvoorbeeld Markt 1, Doetinchem" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="reis-lijst"><ul id="reis-lijst" role="listbox" aria-label="Gevonden adressen" hidden></ul></div>
+      <p class="klein">Of klik de plek aan op de kaart. Zoom in tot je het huis ziet.</p>
+      ${maakKaart(true)}
+      <div class="reis-uitkomst" role="status" aria-live="polite"><p>Kies je een plek, dan zie je meteen de reiskosten.</p></div>
+      <input type="hidden" name="kaartlink"><input type="hidden" name="reiskosten_indicatie">
+    </div>
     <div class="veld"><label for="f-datum">Gewenste datum <small>(mag leeg)</small></label><input id="f-datum" name="gewenste_datum" type="date"></div>
     <div class="veld veld-breed"><label for="f-bericht">Wat wil je laten vastleggen?</label><textarea id="f-bericht" name="message" rows="5" required></textarea></div>
     <div class="veld"><label for="f-naam">Naam</label><input id="f-naam" name="name" type="text" autocomplete="name" required></div>
@@ -265,7 +271,11 @@ const contact = {
     <div class="veld"><label for="f-tel">Telefoonnummer <small>(mag leeg)</small></label><input id="f-tel" name="phone" type="tel" autocomplete="tel"></div>
     <div class="veld-breed"><button class="knop" type="submit">Aanvraag versturen</button><p class="formulier-melding" role="status" aria-live="polite"></p><p class="klein">Ik gebruik je gegevens alleen om te reageren. Lees de <a href="/privacyverklaring/">privacyverklaring</a>.</p></div>
   </form>
-</section>`,
+</section>
+<section class="deel deel-mist"><div class="wrap vestiging"><div><h2>Hier vertrek ik</h2><p>${bedrijf.straat}<br>${bedrijf.postcode} ${bedrijf.plaats}</p><p>Ik kom naar jou toe, dus langskomen hoeft niet. Wil je toch even overleggen, dan kan dat op afspraak.</p>
+  <p class="knoppen"><a class="knop" href="https://www.google.com/maps/dir/?api=1&amp;destination=Vierde+Broekdijk+1%2C+7122+JD+Aalten" rel="noopener">Plan je route</a><a class="tekstlink" href="/werkgebied/">Bekijk het werkgebied</a></p></div>
+  <div class="vestigingkaart" data-vestiging data-js="/js/kaart.js?v=${versie('js/kaart.js')}" data-lat="${bedrijf.lat}" data-lon="${bedrijf.lon}"></div>
+</div></section>`,
 };
 
 const juridisch = (pad, naam, omschrijving, inhoud) => ({ pad, kruimel: naam, titel: `${naam} | SkyView Achterhoek`, omschrijving, body: `${kopband({ kruimel: naam, h1: naam })}<article class="wrap juridisch">${inhoud}</article>` });
@@ -276,7 +286,7 @@ const privacy = juridisch('/privacyverklaring/', 'Privacyverklaring', 'Welke geg
 <h2>Welke gegevens</h2><ul><li>Naam, e-mailadres en telefoonnummer als je contact opneemt.</li><li>De inhoud van je bericht en de locatie van de opdracht.</li><li>Gegevens die nodig zijn voor de offerte, uitvoering en factuur.</li><li>Beelden die ik tijdens een opdracht maak. Herkenbare personen en kentekens vermijd ik of maak ik onherkenbaar.</li></ul>
 <h2>Waarvoor en op welke grondslag</h2><ul><li>Je aanvraag beantwoorden en de opdracht uitvoeren: uitvoering van een overeenkomst.</li><li>Administratie bijhouden: wettelijke verplichting.</li><li>De website veilig laten werken: gerechtvaardigd belang.</li></ul>
 <h2>Cookies en bezoekersanalyse</h2>${umami ? '<p>Deze website plaatst geen cookies. Ik tel bezoeken met Umami op een eigen server. Daarbij worden geen cookies gebruikt en ben je niet over meerdere dagen te volgen.</p>' : '<p>Deze website plaatst geen cookies en gebruikt geen bezoekersanalyse.</p>'}
-<h2>Diensten van derden</h2><ul><li>Het contactformulier wordt verwerkt door Web3Forms en komt daarna per e-mail bij mij binnen.</li><li>De reiskostenberekening gebruikt Photon (Komoot) en OSRM. Wat je daar invult of aanklikt gaat alleen naar die diensten als je de berekening gebruikt. Ik bewaar die invoer niet.</li><li>Lettertypen en afbeeldingen komen van de website zelf.</li></ul><p>Ik verkoop je gegevens niet.</p>
+<h2>Diensten van derden</h2><ul><li>Het contactformulier wordt verwerkt door Web3Forms en komt daarna per e-mail bij mij binnen.</li><li>De kaart bij de reiskosten en op de contactpagina komt van OpenFreeMap (gegevens van OpenStreetMap). De luchtfoto komt van PDOK, een dienst van de Nederlandse overheid. Komt de kaart in beeld of zet je de luchtfoto aan, dan ontvangt die dienst je IP-adres en welk stuk kaart je bekijkt. Dat is technisch nodig om de kaart te tonen.</li><li>Een adres zoeken of een plek aanklikken gaat via Photon (Komoot), de afstand via OSRM. Wat je invult of aanklikt gaat alleen naar die diensten als je ze gebruikt. De gekozen plek blijft in je browser staan tot je het tabblad sluit, zodat het offerteformulier hem kan overnemen. Verstuur je het formulier, dan krijg ik de plek mee.</li><li>Lettertypen en afbeeldingen komen van de website zelf.</li></ul><p>Ik verkoop je gegevens niet.</p>
 <h2>Bewaartermijn</h2><p>Ik bewaar gegevens niet langer dan nodig is voor het doel, tenzij de wet een langere termijn voorschrijft.</p>
 <h2>Je rechten</h2><p>Je mag je gegevens inzien, laten corrigeren, laten verwijderen, laten beperken of overdragen. Stuur een bericht naar <a href="mailto:${bedrijf.mail}">${bedrijf.mail}</a>. Ik reageer binnen vier weken. Kom je er met mij niet uit, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.</p>${gegevens}`);
 
@@ -287,7 +297,7 @@ const voorwaarden = juridisch('/algemene-voorwaarden/', 'Algemene voorwaarden', 
 const disclaimer = juridisch('/disclaimer/', 'Disclaimer', 'Over de informatie en het beeldmateriaal op de website van SkyView Achterhoek.', `
 <h2>Informatie op deze website</h2><p>Ik houd de informatie zo goed mogelijk actueel, maar je kunt er geen rechten aan ontlenen. Levertijden en specificaties zijn indicatief. De prijs in je offerte is leidend.</p>
 <h2>Offertes</h2><p>Offertes zijn vrijblijvend, tenzij we iets anders afspreken. Een opdracht komt tot stand na schriftelijke bevestiging.</p>
-<h2>Beeldmateriaal</h2><p>Alle foto's die vanuit de lucht zijn genomen heb ik zelf gemaakt. De twee foto's van de drones zelf, op de pagina Over Ivo, zijn van andere makers; hun naam en licentie staan erbij. Foto's van buiten de Achterhoek staan apart in het portfolio. Overnemen mag alleen met toestemming. De kaart van het werkgebied gebruikt gemeentegrenzen van CBS en Kadaster (CC BY 4.0) en landsgrenzen van Natural Earth.</p>
+<h2>Beeldmateriaal</h2><p>Alle foto's die vanuit de lucht zijn genomen heb ik zelf gemaakt. De twee foto's van de drones zelf, op de pagina Over Ivo, zijn van andere makers; hun naam en licentie staan erbij. Foto's van buiten de Achterhoek staan apart in het portfolio. Overnemen mag alleen met toestemming. De kaart van het werkgebied gebruikt gemeentegrenzen van CBS en Kadaster (CC BY 4.0) en landsgrenzen van Natural Earth. De inzoombare kaart gebruikt OpenStreetMap via OpenFreeMap en OpenMapTiles, en luchtfoto's van Beeldmateriaal.nl via PDOK (CC BY 4.0).</p>
 <h2>Vliegen volgens de regels</h2><p>Ik vlieg volgens de Europese droneregels in de Open categorie, met de vliegbewijzen A1/A3 en A2. Per opdracht controleer ik vooraf of er op de locatie beperkingen gelden.</p>
 <h2>Volledige tekst</h2><p><a class="tekstlink" href="/files/disclaimer-2025.pdf">Disclaimer 2025 (pdf)</a></p>${gegevens}`);
 

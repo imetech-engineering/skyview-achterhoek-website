@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { SITE, bedrijf, diensten, umami } from './gegevens.mjs';
 
 const maten = JSON.parse(readFileSync(new URL('./beelden.json', import.meta.url)));
-const versie = (p) => createHash('sha1').update(readFileSync(new URL(`../static/${p}`, import.meta.url))).digest('hex').slice(0, 8);
+export const versie = (p) => createHash('sha1').update(readFileSync(new URL(`../static/${p}`, import.meta.url))).digest('hex').slice(0, 8);
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /* Responsieve afbeelding: avif met webp als terugval. */

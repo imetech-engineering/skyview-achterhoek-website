@@ -25,6 +25,34 @@ const klem = (v, a, b) => Math.min(b, Math.max(a, v));
     }
     vorige = scrollY;
   };
+  /* De drone is ook een schuif: slepen, op de balk klikken of naar een onderdeel springen. Met het toetsenbord scroll je gewoon. */
+  if (meter && muis) {
+    const drone = $('.hoogte-drone', meter), naam = Object.assign(document.createElement('span'), { className: 'hoogte-naam' }), RAND = 1.7 * parseFloat(getComputedStyle(document.documentElement).fontSize); meter.append(naam);
+    let stops = [], sleep = false, greep = 0;
+    const max = () => document.documentElement.scrollHeight - innerHeight, plek = (deel) => `calc(${RAND}px + ${deel} * (100% - ${2 * RAND}px))`;
+    const zoekStops = () => {
+      let laatst = -1; const hoog = meter.clientHeight - 2 * RAND; stops.forEach((s) => s.el.remove());
+      stops = $$('main h2').filter((h) => h.offsetParent && !h.closest('dialog, article, form, .antwoord')).map((h) => ({ tekst: h.textContent.trim(), y: Math.min(max(), Math.max(0, (h.closest('section') ?? h).getBoundingClientRect().top + scrollY - 60)) })).filter((s) => { const p = s.y / max() * hoog; if (p < 24 || p > hoog - 4 || (laatst >= 0 && p - laatst < 20)) return false; laatst = p; return true; });
+      stops.forEach((s) => { s.el = Object.assign(document.createElement('span'), { className: 'hoogte-stop' }); s.el.style.top = plek(s.y / max()); drone.before(s.el); });
+    };
+    const zeg = (t, deel) => { naam.classList.toggle('aan', !!t); if (t) { naam.textContent = t; naam.style.top = plek(deel); } };
+    const deelBij = (y) => { const r = meter.getBoundingClientRect(); return klem((y - r.top - RAND) / (r.height - 2 * RAND), 0, 1); };
+    const stopBij = (e) => stops.find((s) => s.el === e.target);
+    meter.addEventListener('pointerenter', () => { if (!sleep) zoekStops(); });
+    meter.addEventListener('pointerleave', () => { if (!sleep) zeg(''); });
+    meter.addEventListener('pointerdown', (e) => {
+      if (e.button) return; e.preventDefault(); const s = stopBij(e);
+      if (!drone.contains(e.target)) { scrollTo({ top: s ? s.y : deelBij(e.clientY) * max(), behavior: rustig ? 'instant' : 'smooth' }); return; }
+      const r = drone.getBoundingClientRect(); greep = e.clientY - (r.top + r.height / 2); sleep = true; meter.classList.add('sleept'); meter.setPointerCapture(e.pointerId);
+    });
+    meter.addEventListener('pointermove', (e) => {
+      if (!sleep) { const s = stopBij(e); return zeg(s ? s.tekst : drone.contains(e.target) ? 'Sleep om te scrollen' : '', s ? s.y / max() : deelBij(e.clientY)); }
+      const d = deelBij(e.clientY - greep); scrollTo({ top: d * max(), behavior: 'instant' }); const hier = stops.filter((s) => s.y <= d * max() + 4).pop(); stops.forEach((s) => s.el.classList.toggle('hier', s === hier)); zeg(hier?.tekst ?? 'Bovenaan', d);
+    });
+    const klaar = () => { if (!sleep) return; sleep = false; meter.classList.remove('sleept'); stops.forEach((s) => s.el.classList.remove('hier')); zeg(''); };
+    meter.addEventListener('pointerup', klaar); meter.addEventListener('pointercancel', klaar);
+    addEventListener('load', zoekStops); let na; addEventListener('resize', () => { clearTimeout(na); na = setTimeout(zoekStops, 200); });
+  }
   addEventListener('scroll', () => { if (!bezig) { bezig = true; requestAnimationFrame(werk); } }, { passive: true });
   werk();
 }
@@ -188,18 +216,20 @@ $$('.vragen').forEach((l) => {
   if (f) {
     const keus = new URLSearchParams(location.search).get('dienst');
     const r = keus && $$('[name=dienst]', f).find((i) => i.dataset.slug === keus); if (r) r.checked = true;
-    try { const plek = sessionStorage.getItem('plek'); if (plek && !f.elements.locatie.value) f.elements.locatie.value = plek; } catch {}
     $('#f-datum').min = new Date().toISOString().slice(0, 10);
     f.addEventListener('submit', async (e) => {
-      e.preventDefault(); const knop = $('button', f), m = $('.formulier-melding', f), oud = knop.textContent; m.textContent = ''; knop.disabled = true; knop.textContent = 'Versturen…';
+      e.preventDefault(); const knop = $('[type=submit]', f), m = $('.formulier-melding', f), oud = knop.textContent; m.textContent = ''; knop.disabled = true; knop.textContent = 'Versturen…';
       try {
-        const a = await fetch(f.action, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
+        const a = await fetch(f.action, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(Object.fromEntries([...new FormData(f)].filter(([, v]) => v))) });
         if (!(await a.json()).success) throw 0;
         const ok = document.createElement('div'); ok.className = 'verzonden'; ok.tabIndex = -1; ok.innerHTML = '<h2>Je aanvraag is verstuurd</h2><p>Op werkdagen reageer ik binnen 24 uur. Heb je haast? Bel <a href="tel:+31612385439">06 1238 5439</a>.</p>'; f.replaceWith(ok); ok.focus(); scrollTo({ top: 0 });
       } catch { m.textContent = 'Versturen lukte niet. Probeer het nog eens, of mail naar info@skyviewachterhoek.nl.'; knop.disabled = false; knop.textContent = oud; }
     });
   }
 }
+
+/* Doe iets zodra een element bijna in beeld is */
+const bijna = (el, doe) => { const o = new IntersectionObserver((r) => { if (r.some((x) => x.isIntersecting)) { o.disconnect(); doe(); } }, { rootMargin: '400px' }); o.observe(el); };
 
 /* Reiskaart: dezelfde kaart, maar dan klikbaar en met uitzoomen tot heel Nederland en verder.
    s is de schaal: 1 is de Achterhoek, tekst en drone groeien mee zodat ze op het scherm even groot blijven. */
@@ -226,42 +256,61 @@ const reiskaart = (k, lat, lon, opKlik) => {
   };
 };
 
-/* Reiskosten: adres zoeken via Photon, afstand via OSRM. Valt OSRM weg, dan een schatting. */
-{
-  const w = $('[data-reis]');
-  if (w) {
-    const d = w.dataset, lat = +d.lat, lon = +d.lon, inv = $('input', w), lijst = $('ul', w), uit = $('.reis-uitkomst', w);
-    const euro = (n) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n);
-    const meld = (t) => { uit.replaceChildren(Object.assign(document.createElement('p'), { textContent: t })); };
-    let items = [], op = -1, gekozen = null, wacht, beurt = 0;
-    const dicht = () => { lijst.hidden = true; op = -1; inv.setAttribute('aria-expanded', 'false'); inv.removeAttribute('aria-activedescendant'); };
-    const zoek = async (q, url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${lat}&lon=${lon}`) => {
-      const a = await fetch(url); if (!a.ok) throw 0; const gezien = new Set();
-      return (await a.json()).features.filter((f) => ['NL', 'DE'].includes(f.properties.countrycode)).map((f) => { const p = f.properties; return { a: [p.name || p.street, p.housenumber].filter(Boolean).join(' '), b: [p.postcode, p.city || p.town || p.village || p.county].filter(Boolean).join(' '), land: p.countrycode, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }; }).filter((s) => { const k = s.a + s.b; return s.a && !gezien.has(k) && gezien.add(k); });
-    };
-    const toon = () => { lijst.replaceChildren(...items.map((s, i) => { const li = document.createElement('li'); li.id = `reis-${i}`; li.role = 'option'; li.ariaSelected = String(i === op); li.append(s.a); if (s.b) li.append(Object.assign(document.createElement('small'), { textContent: s.b })); li.onpointerdown = (e) => { e.preventDefault(); kies(s); }; return li; })); lijst.hidden = !items.length; inv.setAttribute('aria-expanded', String(!!items.length)); if (op >= 0) inv.setAttribute('aria-activedescendant', `reis-${op}`); };
-    const kies = (s) => { gekozen = s; beurt++; clearTimeout(wacht); inv.value = [s.a, s.b].filter(Boolean).join(', '); dicht(); kaart.ga(s.lat, s.lon); reken(s, beurt); };
-    const reken = async (s, n) => {
-      $('.kaart-bedrag', w).hidden = true;
-      meld('Afstand berekenen…'); let km, lijn, schat = false;
-      try { const a = await fetch(`https://router.project-osrm.org/route/v1/driving/${lon},${lat};${s.lon},${s.lat}?overview=simplified&geometries=geojson`); const r = (await a.json()).routes[0]; km = r.distance / 1000; lijn = r.geometry?.coordinates; }
-      catch { schat = true; const r = Math.PI / 180, h = Math.sin((s.lat - lat) * r / 2) ** 2 + Math.cos(lat * r) * Math.cos(s.lat * r) * Math.sin((s.lon - lon) * r / 2) ** 2; km = 12742 * Math.asin(Math.sqrt(h)) * 1.3; }
-      if (n !== beurt) return; kaart.weg(lijn ?? [[lon, lat], [s.lon, s.lat]]); try { sessionStorage.setItem('plek', inv.value); } catch {}
-      const gratis = km <= +d.gratis, rit = km * 2 * +d.km, p = document.createElement('p'), b = document.createElement('b');
-      b.textContent = gratis ? 'Gratis' : euro(rit + +d.opstart);
-      p.append(b, `${km.toFixed(1).replace('.', ',')} km enkele reis${schat ? ' (geschat)' : ''}. ${gratis ? 'Je zit binnen 15 kilometer.' : `Dat is ${euro(rit)} voor de rit heen en terug, plus ${euro(+d.opstart)} opstart.`}${s.land === 'DE' ? ' In Duitsland bekijk ik eerst welke vliegregels daar gelden.' : ''}`); const chip = $('.kaart-bedrag', w); chip.replaceChildren(b.cloneNode(true), `${km.toFixed(1).replace('.', ',')} km rijden`); chip.hidden = false;
-      uit.replaceChildren(p, Object.assign(document.createElement('a'), { className: 'tekstlink', href: '/contact/', textContent: 'Offerte voor deze plek' }));
-    };
-    /* Klik op de kaart: eerst de speld, dan de naam van de plek erbij zoeken. */
-    const kaart = reiskaart($('.kaart', w), lat, lon, async (p) => {
-      if (!p) return meld('Kies een plek op het land in Nederland of Duitsland.');
-      clearTimeout(wacht); dicht(); const n = ++beurt; kaart.ga(p.lat, p.lon); meld('Plek opzoeken…'); inv.value = p.a ?? ''; let s = { ...p, a: p.a ?? 'Gekozen plek op de kaart', b: '' };
-      if (!p.a) { try { const [v] = await zoek('', `https://photon.komoot.io/reverse?lat=${p.lat.toFixed(5)}&lon=${p.lon.toFixed(5)}`); if (v) s = { ...v, lat: p.lat, lon: p.lon }; } catch {} }
-      if (n !== beurt) return; gekozen = s; inv.value = [s.a, s.b].filter(Boolean).join(', '); reken(s, n);
-    });
-    inv.addEventListener('input', () => { gekozen = null; clearTimeout(wacht); const q = inv.value.trim(), n = ++beurt; if (q.length < 3) return dicht(); wacht = setTimeout(async () => { try { const r = await zoek(q); if (n === beurt) { items = r; op = -1; toon(); } } catch { dicht(); } }, 300); });
-    inv.addEventListener('keydown', (e) => { if (lijst.hidden) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); op = klem(op + (e.key === 'ArrowDown' ? 1 : -1), 0, items.length - 1); toon(); } else if (e.key === 'Enter' && op >= 0) { e.preventDefault(); kies(items[op]); } else if (e.key === 'Escape') dicht(); });
-    inv.addEventListener('blur', () => setTimeout(dicht, 120));
-    $('form', w).addEventListener('submit', async (e) => { e.preventDefault(); if (gekozen) return kies(gekozen); const q = inv.value.trim(); if (q.length < 3) { meld('Vul eerst een adres of plaats in.'); return inv.focus(); } meld('Adres opzoeken…'); try { const [s] = await zoek(q); s ? kies(s) : meld('Dat adres vind ik niet. Controleer de spelling of neem contact op.'); } catch { meld('Opzoeken lukt nu niet. Bel of mail me, dan reken ik het voor je uit.'); } });
-  }
-}
+/* Een plek kiezen, bij de reiskosten en in het offerteformulier: adres zoeken of omzetten via Photon, afstand via OSRM.
+   Valt OSRM weg, dan een schatting. De getekende kaart staat er meteen; de inzoombare kaart komt er overheen zodra je in de buurt bent. */
+$$('[data-reis]').forEach((w) => {
+  const d = w.dataset, lat = +d.lat, lon = +d.lon, inv = $('input', w), lijst = $('ul', w), uit = $('.reis-uitkomst', w), formulier = w.closest('[data-formulier]'), k = $('.kaart', w), chip = $('.kaart-bedrag', w); let knop = $('.kaartknop', w);
+  const euro = (n) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n);
+  const meld = (t) => { uit.replaceChildren(Object.assign(document.createElement('p'), { textContent: t })); };
+  let items = [], op = -1, gekozen = null, wacht, beurt = 0, route = null, echt = null;
+  const dicht = () => { lijst.hidden = true; op = -1; inv.setAttribute('aria-expanded', 'false'); inv.removeAttribute('aria-activedescendant'); };
+  const zoek = async (q, url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${lat}&lon=${lon}`) => {
+    const a = await fetch(url); if (!a.ok) throw 0; const gezien = new Set(), alles = (await a.json()).features, hier = alles.filter((f) => ['NL', 'DE'].includes(f.properties.countrycode));
+    const r = hier.map((f) => { const p = f.properties; return { a: [p.name || p.street, p.housenumber].filter(Boolean).join(' '), b: [p.postcode, p.city || p.town || p.village || p.county].filter(Boolean).join(' '), land: p.countrycode, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }; }).filter((s) => { const k = s.a + s.b; return s.a && !gezien.has(k) && gezien.add(k); });
+    r.buiten = alles.length > 0 && !hier.length; return r;
+  };
+  const toon = () => { lijst.replaceChildren(...items.map((s, i) => { const li = document.createElement('li'); li.id = `${lijst.id}-${i}`; li.role = 'option'; li.ariaSelected = String(i === op); li.append(s.a); if (s.b) li.append(Object.assign(document.createElement('small'), { textContent: s.b })); li.onpointerdown = (e) => { e.preventDefault(); kies(s); }; return li; })); lijst.hidden = !items.length; inv.setAttribute('aria-expanded', String(!!items.length)); if (op >= 0) inv.setAttribute('aria-activedescendant', `${lijst.id}-${op}`); };
+  const vul = (s, kosten = '') => { if (!formulier) return; formulier.elements.kaartlink.value = s ? `https://www.google.com/maps/search/?api=1&query=${s.lat.toFixed(6)},${s.lon.toFixed(6)}` : ''; formulier.elements.reiskosten_indicatie.value = kosten; };
+  const wis = () => { gekozen = null; route = null; vul(null); };
+  const ga = (s, soort) => { (echt ?? getekend).ga(s.lat, s.lon, soort, s.land); if (echt) { knop.hidden = false; zetKnop(soort !== 'klik' && !!formulier); } };
+  let dichtbij = false; const zetKnop = (v) => { dichtbij = v; knop.textContent = v ? 'Hele route' : 'Zoom in op de plek'; };
+  const kies = (s) => { gekozen = s; beurt++; clearTimeout(wacht); inv.value = [s.a, s.b].filter(Boolean).join(', '); dicht(); vul(s); ga(s, 'adres'); reken(s, beurt); };
+  const reken = async (s, n) => {
+    chip.hidden = true; route = null; meld('Afstand berekenen…'); let km, lijn, schat = false;
+    try { const a = await fetch(`https://router.project-osrm.org/route/v1/driving/${lon},${lat};${s.lon},${s.lat}?overview=${Math.hypot(s.lon - lon, s.lat - lat) < .8 ? 'full' : 'simplified'}&geometries=geojson`); const r = (await a.json()).routes[0]; km = r.distance / 1000; lijn = r.geometry?.coordinates; }
+    catch { schat = true; const r = Math.PI / 180, h = Math.sin((s.lat - lat) * r / 2) ** 2 + Math.cos(lat * r) * Math.cos(s.lat * r) * Math.sin((s.lon - lon) * r / 2) ** 2; km = 12742 * Math.asin(Math.sqrt(h)) * 1.3; }
+    if (n !== beurt) return; route = lijn ?? [[lon, lat], [s.lon, s.lat]]; (echt ?? getekend).weg(route); try { sessionStorage.setItem('plek', JSON.stringify({ ...s, tekst: inv.value })); } catch {}
+    const gratis = km <= +d.gratis, rit = km * 2 * +d.km, p = document.createElement('p'), b = document.createElement('b'), afstand = `${km.toFixed(1).replace('.', ',')} km`;
+    b.textContent = gratis ? 'Gratis' : euro(rit + +d.opstart); vul(s, `${b.textContent}, ${afstand} enkele reis${schat ? ' (geschat)' : ''}`);
+    chip.replaceChildren(b.cloneNode(true), `${afstand} rijden`); chip.hidden = false;
+    if (formulier) return meld(`${gratis ? 'Geen reiskosten' : `Reiskosten ongeveer ${b.textContent} excl. btw`}, ${afstand} rijden${schat ? ' (geschat)' : ''}. Klopt de plek niet precies? Versleep de speld.`);
+    p.append(b, `${afstand} enkele reis${schat ? ' (geschat)' : ''}. ${gratis ? 'Je zit binnen 15 kilometer.' : `Dat is ${euro(rit)} voor de rit heen en terug, plus ${euro(+d.opstart)} opstart.`}${s.land === 'DE' ? ' In Duitsland bekijk ik eerst welke vliegregels daar gelden.' : ''}`);
+    uit.replaceChildren(p, Object.assign(document.createElement('a'), { className: 'tekstlink', href: '/contact/', textContent: 'Offerte voor deze plek' }));
+  };
+  /* Klik op de kaart: eerst de speld, dan het adres erbij zoeken. */
+  const klik = async (p) => {
+    const buiten = 'Kies een plek op het land in Nederland of Duitsland.'; if (!p) return meld(buiten);
+    clearTimeout(wacht); dicht(); const n = ++beurt; let s = { ...p, a: p.a ?? 'Gekozen plek op de kaart', b: '' }; gekozen = s; ga(s, 'klik'); meld('Plek opzoeken…'); inv.value = p.a ?? '';
+    if (!p.a) { try { const r = await zoek('', `https://photon.komoot.io/reverse?lat=${p.lat.toFixed(6)}&lon=${p.lon.toFixed(6)}`); if (n !== beurt) return; if (r.buiten) { wis(); chip.hidden = true; return meld(buiten); } if (r[0]) s = { ...r[0], lat: p.lat, lon: p.lon }; } catch {} }
+    if (n !== beurt) return; gekozen = s; inv.value = [s.a, s.b].filter(Boolean).join(', '); vul(s); inv.dispatchEvent(new Event('change', { bubbles: true })); reken(s, n);
+  };
+  const getekend = reiskaart(k, lat, lon, klik);
+  inv.addEventListener('input', () => { wis(); clearTimeout(wacht); const q = inv.value.trim(), n = ++beurt; if (q.length < 3) return dicht(); wacht = setTimeout(async () => { try { const r = await zoek(q); if (n === beurt) { items = r; op = -1; toon(); } } catch { dicht(); } }, 300); });
+  inv.addEventListener('keydown', (e) => { if (lijst.hidden) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); op = klem(op + (e.key === 'ArrowDown' ? 1 : -1), 0, items.length - 1); toon(); } else if (e.key === 'Enter' && op >= 0) { e.preventDefault(); kies(items[op]); } else if (e.key === 'Escape') dicht(); });
+  inv.addEventListener('blur', () => setTimeout(dicht, 120));
+  if (!formulier) $('form', w).addEventListener('submit', async (e) => { e.preventDefault(); if (gekozen) return kies(gekozen); const q = inv.value.trim(); if (q.length < 3) { meld('Vul eerst een adres of plaats in.'); return inv.focus(); } meld('Adres opzoeken…'); try { const [s] = await zoek(q); s ? kies(s) : meld('Dat adres vind ik niet. Controleer de spelling of neem contact op.'); } catch { meld('Opzoeken lukt nu niet. Bel of mail me, dan reken ik het voor je uit.'); } });
+  /* Koos je bij de reiskosten al een plek, dan staat die ook in het formulier. */
+  if (formulier && !inv.value) { try { const s = JSON.parse(sessionStorage.getItem('plek')); if (s?.lat) { gekozen = s; inv.value = s.tekst; vul(s); getekend.ga(s.lat, s.lon); reken(s, ++beurt); } } catch {} }
+  bijna(k, async () => {
+    try {
+      const { echteKaart } = await import(k.dataset.js), doel = document.createElement('div'); doel.className = 'echtekaart'; k.append(doel);
+      const g = (x, y) => [lon + (x - 420) / +k.dataset.kx, lat - (y - 440) / +k.dataset.ky];
+      const m = await echteKaart(doel, { lat, lon, grens: [g(-20, 640), g(660, -60)], opKlik: klik, dichtbij: !!formulier, drone: $('.kaartdrone-kantel', k).innerHTML }).catch((e) => { doel.remove(); throw e; });
+      echt = m; k.classList.add('is-echt'); knop.hidden = !gekozen; const nieuw = knop.cloneNode(true); knop.replaceWith(nieuw); knop = nieuw; zetKnop(false); knop.addEventListener('click', () => { dichtbij ? echt.heleRoute() : echt.naarPlek(); zetKnop(!dichtbij); });
+      if (gekozen) { ga(gekozen, 'adres'); if (route) echt.weg(route); }
+    } catch { /* geen WebGL of kaartdienst: de getekende kaart blijft werken */ }
+  });
+});
+
+/* Vestigingsplaats bij de contactgegevens */
+$$('[data-vestiging]').forEach((v) => bijna(v, async () => { try { const { echteKaart } = await import(v.dataset.js); await echteKaart(v, { lat: +v.dataset.lat, lon: +v.dataset.lon, zoom: 13.6 }); v.classList.add('klaar'); } catch { v.replaceChildren(); } }));

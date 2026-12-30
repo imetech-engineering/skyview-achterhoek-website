@@ -55,9 +55,8 @@ const el = (html) => { const t = document.createElement('template'); t.innerHTML
 const knop = (naam, doe) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = naam; b.addEventListener('click', doe); return b; };
 const taal = { 'NavigationControl.ZoomIn': 'Inzoomen', 'NavigationControl.ZoomOut': 'Uitzoomen', 'AttributionControl.ToggleAttribution': 'Bronnen tonen of verbergen', 'Map.Title': 'Kaart', 'Marker.Title': 'Plek op de kaart', 'CooperativeGesturesHandler.WindowsHelpText': 'Klik op de kaart, of houd Ctrl ingedrukt om te zoomen met scrollen', 'CooperativeGesturesHandler.MacHelpText': 'Klik op de kaart, of houd ⌘ ingedrukt om te zoomen met scrollen', 'CooperativeGesturesHandler.MobileHelpText': 'Gebruik twee vingers om de kaart te bewegen' };
 
-/* doel: het element dat de kaart vult. grens: het beginbeeld. opKlik: ontbreekt bij een kaart die alleen iets laat zien.
-   dichtbij: na het kiezen meteen naar de plek zelf, in plaats van naar de hele route. */
-export const echteKaart = async (doel, { lat, lon, grens, zoom, opKlik, dichtbij, drone }) => {
+/* doel: het element dat de kaart vult. grens: het beginbeeld. opKlik: ontbreekt bij een kaart die alleen iets laat zien. */
+export const echteKaart = async (doel, { lat, lon, grens, zoom, opKlik, drone }) => {
   await cssKlaar;
   const thuis = [lon, lat], duur = (ms) => (rustig ? 0 : ms);
   const map = new ml.Map({ container: doel, style: stijl(), ...(grens ? { bounds: grens } : { center: thuis, zoom }), minZoom: 5, maxZoom: 19.5, maxBounds: [[-6, 46], [20, 58]], locale: taal, cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true }, fadeDuration: 150 });
@@ -70,9 +69,8 @@ export const echteKaart = async (doel, { lat, lon, grens, zoom, opKlik, dichtbij
   doel.addEventListener('click', vast); doel.addEventListener('mouseleave', los);
   document.addEventListener('pointerdown', (e) => { if (!doel.contains(e.target)) los(); });
 
-  /* Kaart of luchtfoto */
-  let foto = false;
-  const lucht = (aan) => { foto = aan; map.setLayoutProperty('luchtfoto', 'visibility', aan ? 'visible' : 'none'); kiezer.children[0].ariaPressed = String(!aan); kiezer.children[1].ariaPressed = String(aan); };
+  /* Kaart of luchtfoto: alleen deze knoppen wisselen, zoomen verandert de keuze niet. */
+    const lucht = (aan) => { map.setLayoutProperty('luchtfoto', 'visibility', aan ? 'visible' : 'none'); kiezer.children[0].ariaPressed = String(!aan); kiezer.children[1].ariaPressed = String(aan); };
   const kiezer = document.createElement('div'); kiezer.className = 'kaartkiezer'; kiezer.role = 'group'; kiezer.ariaLabel = 'Soort kaart'; kiezer.append(knop('Kaart', () => lucht(false)), knop('Luchtfoto', () => lucht(true))); doel.append(kiezer); lucht(false);
 
   const SPELD = '<div class="kaartspeld"><svg viewBox="0 0 30 40" width="30" height="40" aria-hidden="true"><path d="M15 39C15 39 28 24 28 14a13 13 0 0 0-26 0c0 10 13 25 13 25z"/><circle cx="15" cy="14" r="5"/></svg></div>';
@@ -81,27 +79,27 @@ export const echteKaart = async (doel, { lat, lon, grens, zoom, opKlik, dichtbij
 
   const vlieger = new ml.Marker({ element: el(`<div class="kaartvlieger"><svg viewBox="-22 -22 44 44" width="42" height="42" aria-hidden="true">${drone}</svg></div>`), offset: [0, -34] }).setLngLat(thuis).addTo(map), kantel = vlieger.getElement().firstChild;
   const speld = new ml.Marker({ element: el(SPELD), anchor: 'bottom', draggable: true });
-  const bron = map.getSource('route'); let loop = 0, punten = null, land = 'NL', plek = null, route = false;
+  const bron = map.getSource('route'); let loop = 0, punten = null, plek = null, route = false;
   const toonRoute = (p) => bron.setData(p?.length > 1 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: p } } : { type: 'FeatureCollection', features: [] });
   const opgeven = (p) => opKlik({ lat: p.lat, lon: p.lng });
   speld.on('dragend', () => opgeven(speld.getLngLat())); map.on('click', (e) => opgeven(e.lngLat));
-  const naarPlek = () => { route = false; lucht(land === 'NL'); map.flyTo({ center: [plek.lon, plek.lat], zoom: 18.2, duration: duur(2600), essential: true }); };
-  const heleRoute = () => { route = true; lucht(false); const b = new ml.LngLatBounds(thuis, thuis); (punten ?? []).concat([[plek.lon, plek.lat]]).forEach((p) => b.extend(p)); map.fitBounds(b, { padding: { top: Math.min(145, doel.clientHeight * .33), bottom: Math.min(125, doel.clientHeight * .27), left: 45, right: 45 }, maxZoom: 14, duration: duur(1500), essential: true }); };
+  const naarPlek = () => { route = false; map.flyTo({ center: [plek.lon, plek.lat], zoom: 18.2, duration: duur(2600), essential: true }); };
+  /* Even wachten: komt de route meteen achter de plek aan, dan is het een beweging in plaats van twee over elkaar. */
+  let straks; const heleRoute = () => { route = true; clearTimeout(straks); straks = setTimeout(pasRoute, 30); };
+  const pasRoute = () => { if (!route) return; const smal = doel.clientWidth < 520, b = new ml.LngLatBounds(thuis, thuis); (punten ?? []).concat([[plek.lon, plek.lat]]).forEach((p) => b.extend(p)); map.fitBounds(b, { padding: { top: smal ? 118 : Math.min(145, doel.clientHeight * .33), bottom: smal ? 142 : Math.min(125, doel.clientHeight * .27), left: 45, right: 45 }, maxZoom: 14, duration: duur(1500), essential: true }); };
   return {
     map, naarPlek, heleRoute,
     /* gekozen: 'adres' via het zoekveld of 'klik' op de kaart */
-    ga(la, lo, soort, waar = 'NL') {
-      const n = ++loop, van = vlieger.getLngLat(), t0 = performance.now(), D = duur(1500) || 1, vorige = plek; plek = { lat: la, lon: lo }; land = waar; punten = null; toonRoute(null);
+    ga(la, lo, soort) {
+      const n = ++loop, van = vlieger.getLngLat(), t0 = performance.now(), D = duur(1500) || 1, vorige = plek; plek = { lat: la, lon: lo }; punten = null; toonRoute(null);
       speld.setLngLat([lo, la]).addTo(map);
-      /* Bij de reiskosten zie je na het kiezen de hele route. Schuif je de speld alleen een stukje op, dan blijft het beeld staan. */
+      /* Na het kiezen zie je de hele route. Schuif je de speld alleen een stukje op, dan blijft het beeld staan. */
       const bijstellen = soort === 'klik' && vorige && map.getZoom() > 14 && new ml.LngLat(lo, la).distanceTo(new ml.LngLat(vorige.lon, vorige.lat)) < 300;
       if (bijstellen) route = false;
-      else if (!dichtbij) heleRoute();
-      else if (soort !== 'klik') naarPlek();
-      else if (map.getZoom() < 12) map.easeTo({ center: [lo, la], zoom: Math.min(map.getZoom() + 4, 14.5), duration: duur(1200), essential: true });
+      else heleRoute();
       const schuin = Math.max(-20, Math.min(20, (lo - van.lng) * 60));
       const stap = (t) => { if (n !== loop) return; const p = Math.min(1, (t - t0) / D), q = p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2; vlieger.setLngLat([van.lng + (lo - van.lng) * q, van.lat + (la - van.lat) * q]); vlieger.setOffset([0, van.lng === lon && van.lat === lat ? -34 - 32 * q : -66]); kantel.style.rotate = `${Math.sin(p * Math.PI) * schuin}deg`; if (p < 1) requestAnimationFrame(stap); }; requestAnimationFrame(stap);
-      return bijstellen || (dichtbij && soort !== 'klik') || (dichtbij && map.getZoom() > 16);
+      return bijstellen;
     },
     weg(p) {
       punten = p; if (route) heleRoute(); const n = loop, t0 = performance.now(); if (rustig) return toonRoute(p);

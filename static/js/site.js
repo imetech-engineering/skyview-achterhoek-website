@@ -272,7 +272,7 @@ $$('[data-reis]').forEach((w) => {
   const toon = () => { lijst.replaceChildren(...items.map((s, i) => { const li = document.createElement('li'); li.id = `${lijst.id}-${i}`; li.role = 'option'; li.ariaSelected = String(i === op); li.append(s.a); if (s.b) li.append(Object.assign(document.createElement('small'), { textContent: s.b })); li.onpointerdown = (e) => { e.preventDefault(); kies(s); }; return li; })); lijst.hidden = !items.length; inv.setAttribute('aria-expanded', String(!!items.length)); if (op >= 0) inv.setAttribute('aria-activedescendant', `${lijst.id}-${op}`); };
   const vul = (s, kosten = '') => { if (!formulier) return; formulier.elements.kaartlink.value = s ? `https://www.google.com/maps/search/?api=1&query=${s.lat.toFixed(6)},${s.lon.toFixed(6)}` : ''; formulier.elements.reiskosten_indicatie.value = kosten; };
   const wis = () => { gekozen = null; route = null; vul(null); };
-  const ga = (s, soort) => { const nabij = (echt ?? getekend).ga(s.lat, s.lon, soort, s.land); if (echt) { knop.hidden = false; zetKnop(!!nabij); } };
+  const ga = (s, soort) => { const nabij = (echt ?? getekend).ga(s.lat, s.lon, soort); if (echt) { knop.hidden = false; zetKnop(!!nabij); } };
   let dichtbij = false; const zetKnop = (v) => { dichtbij = v; knop.textContent = v ? 'Hele route' : 'Zoom in op de plek'; };
   const kies = (s) => { gekozen = s; beurt++; clearTimeout(wacht); inv.value = [s.a, s.b].filter(Boolean).join(', '); dicht(); vul(s); ga(s, 'adres'); reken(s, beurt); };
   const reken = async (s, n) => {
@@ -280,12 +280,17 @@ $$('[data-reis]').forEach((w) => {
     try { const a = await fetch(`https://router.project-osrm.org/route/v1/driving/${lon},${lat};${s.lon},${s.lat}?overview=${Math.hypot(s.lon - lon, s.lat - lat) < .8 ? 'full' : 'simplified'}&geometries=geojson`); const r = (await a.json()).routes[0]; km = r.distance / 1000; lijn = r.geometry?.coordinates; }
     catch { schat = true; const r = Math.PI / 180, h = Math.sin((s.lat - lat) * r / 2) ** 2 + Math.cos(lat * r) * Math.cos(s.lat * r) * Math.sin((s.lon - lon) * r / 2) ** 2; km = 12742 * Math.asin(Math.sqrt(h)) * 1.3; }
     if (n !== beurt) return; route = lijn ?? [[lon, lat], [s.lon, s.lat]]; (echt ?? getekend).weg(route); try { sessionStorage.setItem('plek', JSON.stringify({ ...s, tekst: inv.value })); } catch {}
-    const gratis = km <= +d.gratis, rit = km * 2 * +d.km, p = document.createElement('p'), b = document.createElement('b'), afstand = `${km.toFixed(1).replace('.', ',')} km`;
-    b.textContent = gratis ? 'Gratis' : euro(rit + +d.opstart); vul(s, `${b.textContent}, ${afstand} enkele reis${schat ? ' (geschat)' : ''}`);
-    chip.replaceChildren(b.cloneNode(true), `${afstand} rijden`); chip.hidden = false;
-    if (formulier) return meld(`${gratis ? 'Geen reiskosten' : `Reiskosten ongeveer ${b.textContent} excl. btw`}, ${afstand} rijden${schat ? ' (geschat)' : ''}. Klopt de plek niet precies? Versleep de speld.`);
-    p.append(b, `${afstand} enkele reis${schat ? ' (geschat)' : ''}. ${gratis ? 'Je zit binnen 15 kilometer.' : `Dat is ${euro(rit)} voor de rit heen en terug, plus ${euro(+d.opstart)} opstart.`}${s.land === 'DE' ? ' In Duitsland bekijk ik eerst welke vliegregels daar gelden.' : ''}`);
-    uit.replaceChildren(p, Object.assign(document.createElement('a'), { className: 'tekstlink', href: '/contact/', textContent: 'Offerte voor deze plek' }));
+    /* Reken met de afgeronde kilometers die je ook ziet, dan klopt de optelsom op de cent. */
+    km = Math.round(km * 10) / 10;
+    const gratis = km <= +d.gratis, opstart = +d.opstart, rit = Math.round(km * 2 * +d.km * 100) / 100, totaal = gratis ? 'Gratis' : euro(rit + opstart), geteld = (n) => n.toFixed(1).replace('.', ','), afstand = `${geteld(km)} km enkele reis${schat ? ' (geschat)' : ''}`, tag = (t, tekst, klasse = '') => Object.assign(document.createElement(t), { textContent: tekst, className: klasse });
+    vul(s, gratis ? `Gratis, ${afstand}` : `${totaal} excl. btw. Rit heen en terug: ${geteld(km * 2)} km x ${euro(+d.km)} = ${euro(rit)}. Opstartkosten: ${euro(opstart)}. Afstand: ${afstand}.`);
+    chip.replaceChildren(tag('b', totaal), afstand); if (!gratis) chip.append(tag('span', `waarvan ${euro(opstart).replace(',00', '')} opstartkosten`)); chip.hidden = false;
+    const kop = tag('p', gratis ? `${afstand}. Je zit binnen ${d.gratis} kilometer, dus je betaalt geen reiskosten.` : `reiskosten excl. btw, ${afstand}`); kop.prepend(tag('b', totaal));
+    const delen = [kop];
+    if (!gratis) { const som = tag('dl', '', 'reis-som'); [[`Rit heen en terug, ${geteld(km * 2)} km × ${euro(+d.km)}`, rit], ['Opstartkosten, eenmalig per opdracht', opstart]].forEach(([wat, n]) => { const r = document.createElement('div'); r.append(tag('dt', wat), tag('dd', euro(n))); som.append(r); }); delen.push(som); }
+    if (s.land === 'DE') delen.push(tag('p', 'In Duitsland bekijk ik eerst welke vliegregels daar gelden.'));
+    delen.push(formulier ? tag('p', 'Klopt de plek niet precies? Versleep de speld.', 'klein') : Object.assign(tag('a', 'Offerte voor deze plek', 'tekstlink'), { href: '/contact/' }));
+    uit.replaceChildren(...delen);
   };
   /* Klik op de kaart: eerst de speld, dan het adres erbij zoeken. */
   const klik = async (p) => {
@@ -305,7 +310,7 @@ $$('[data-reis]').forEach((w) => {
     try {
       const { echteKaart } = await import(k.dataset.js), doel = document.createElement('div'); doel.className = 'echtekaart'; k.append(doel);
       const g = (x, y) => [lon + (x - 420) / +k.dataset.kx, lat - (y - 440) / +k.dataset.ky];
-      const m = await echteKaart(doel, { lat, lon, grens: [g(-20, 640), g(660, -60)], opKlik: klik, dichtbij: !!formulier, drone: $('.kaartdrone-kantel', k).innerHTML }).catch((e) => { doel.remove(); throw e; });
+      const m = await echteKaart(doel, { lat, lon, grens: [g(-20, 640), g(660, -60)], opKlik: klik, drone: $('.kaartdrone-kantel', k).innerHTML }).catch((e) => { doel.remove(); throw e; });
       echt = m; k.classList.add('is-echt'); knop.hidden = !gekozen; const nieuw = knop.cloneNode(true); knop.replaceWith(nieuw); knop = nieuw; zetKnop(false); knop.addEventListener('click', () => { dichtbij ? echt.heleRoute() : echt.naarPlek(); zetKnop(!dichtbij); });
       if (gekozen) { ga(gekozen, 'adres'); if (route) echt.weg(route); }
     } catch { /* geen WebGL of kaartdienst: de getekende kaart blijft werken */ }

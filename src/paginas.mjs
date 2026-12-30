@@ -181,7 +181,7 @@ const tarieven = {
 <tbody>${diensten.map((d) => `<tr><th scope="row"><a href="/${d.slug}/">${d.naam}</a></th><td>${d.krijgt[0]}. ${d.krijgt[1]}.</td><td data-l="Excl. btw"><b>${excl(d.prijs)}</b></td><td data-l="Incl. btw">${incl(d.prijs)}</td></tr>`).join('')}</tbody></table></div></section>
 <section class="deel deel-mist"><div class="wrap"><h2>Bijkomende kosten</h2><dl class="extra">
     <div><dt>Reiskosten</dt><dd>Gratis binnen ${reis.gratisKm} km van Aalten. Daarbuiten €0,35 per km, heen en terug.</dd></div>
-    <div><dt>Opstart buiten ${reis.gratisKm} km</dt><dd>€${reis.opstart}, eenmalig per opdracht.</dd></div>
+    <div><dt>Opstartkosten buiten ${reis.gratisKm} km</dt><dd>€${reis.opstart}, eenmalig per opdracht.</dd></div>
     <div><dt>Extra nabewerking of spoed</dt><dd>€60 per uur, altijd vooraf besproken.</dd></div>
   </dl><p class="klein">Bedragen exclusief btw.</p></div></section>
 <section class="deel deel-nacht" id="reiskosten"><div class="wrap reisdeel" data-reis data-lat="${bedrijf.lat}" data-lon="${bedrijf.lon}" data-gratis="${reis.gratisKm}" data-km="${reis.perKm}" data-opstart="${reis.opstart}">

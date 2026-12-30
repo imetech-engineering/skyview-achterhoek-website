@@ -156,7 +156,7 @@ address { font-style: normal; }
 .kaart-uitleg { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: .2rem 1rem; min-height: 3.4rem; margin: 1.1rem 0 0; max-width: none; } .kaart-uitleg b { font-size: 1.5rem; font-stretch: 112%; color: #fff; }
 .plaatslijst { columns: 2; column-gap: clamp(1.4rem, 3vw, 2.5rem); } .plaatslijst li { display: flex; justify-content: space-between; gap: .5rem; white-space: nowrap; padding: .45rem .5rem; margin-inline: -.5rem; border-radius: 5px; border-bottom: 1px solid rgb(255 255 255 / .14); break-inside: avoid; cursor: default; transition: background .25s, color .25s; } .plaatslijst li.aan { background: #285a7e; color: #fff; }
 
-.reisdeel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(2rem, 4vw, 4rem); align-items: center; } .reisdeel .reis { color: var(--tekst); margin-top: 1.75rem; } .reisdeel .reis label { color: var(--nacht); }
+.reisdeel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(2rem, 4vw, 4rem); align-items: start; } .reisdeel .reis { color: var(--tekst); margin-top: 1.75rem; } .reisdeel .reis label { color: var(--nacht); }
 .reiskaart svg { overflow: hidden; border-radius: 12px; background: #0b1e2d; cursor: crosshair; touch-action: manipulation; } .landen path { fill: #142f43; stroke: var(--nacht); stroke-width: calc(2.5px * var(--s, 1)); stroke-linejoin: round; transition: fill .3s; } .landen .nl path { fill: #18374d; } .landen .be path { fill: #10283a; cursor: default; }
 @media (hover: hover) { .landen [data-land] path:hover { fill: #214a68; } .reiskaart .gemeenten path:hover { fill: #285a7e; } .reiskaart .plaats:hover .stip { fill: var(--zon); } .reiskaart .plaats:hover text { fill: #fff; } }
 .reiskaart .plaats, .steden { transition: opacity .35s; } .reiskaart.ver .plaats { opacity: 0; pointer-events: none; } .reiskaart:not(.ver) .steden { opacity: 0; } .steden { pointer-events: none; } .steden circle { fill: var(--ijs); } .steden text { font: 500 15px Archivo, sans-serif; fill: #dce8f1; paint-order: stroke; stroke: rgb(16 40 58 / .7); stroke-width: 3px; }
@@ -221,7 +221,7 @@ dt { font-weight: 650; font-size: 1.2rem; color: var(--nacht); margin-bottom: .3
 .extra { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin: 2rem 0 1rem; } .extra div { padding: 1.75rem; background: #fff; border-radius: 12px; } .extra dt { font-size: 1.05rem; }
 .reis { background: #fff; border-radius: 12px; padding: clamp(1.5rem, 3vw, 2.5rem); } .reis-veld { position: relative; display: flex; gap: .6rem; } .reis-veld input { flex: 1; min-width: 0; }
 .reis ul { position: absolute; z-index: 5; inset: calc(100% + .3rem) 0 auto; background: #fff; border-radius: 8px; box-shadow: 0 16px 40px -12px rgb(16 40 58 / .4); overflow: hidden; } .reis li { padding: .65rem 1rem; cursor: pointer; } .reis li small { display: block; color: var(--zacht); } .reis li:hover, .reis li[aria-selected=true] { background: #d6e9fb; }
-.reis-uitkomst { min-height: 6.5rem; padding-top: 1.25rem; } .reis-uitkomst b { display: block; font-size: 2.2rem; line-height: 1.2; font-stretch: 112%; color: var(--nacht); }
+.reis-uitkomst { min-height: 12.5rem; padding-top: 1.25rem; } .reis-uitkomst b { display: block; font-size: 2.2rem; line-height: 1.2; font-stretch: 112%; color: var(--nacht); }
 
 /* Contact */
 label, legend { font-weight: 600; color: var(--nacht); } label small { font-weight: 400; color: var(--zacht); font-size: .9em; }

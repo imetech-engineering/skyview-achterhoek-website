@@ -15,10 +15,12 @@ const klem = (v, a, b) => Math.min(b, Math.max(a, v));
     const deel = max > 0 ? klem(scrollY / max, 0, 1) : 0;
     kop.classList.toggle('vast', scrollY > 40);
     balk?.classList.toggle('toon', scrollY > innerHeight * .7);
+    kop.style.setProperty('--deel-gelezen', deel);
     if (meter) {
+      meter.classList.toggle('toon', scrollY > 120);
       meter.style.setProperty('--daling', deel);
       meter.style.setProperty('--kantel', rustig ? '0deg' : `${klem((scrollY - vorige) / 6, -14, 14)}deg`);
-      getal.textContent = deel > .995 ? 'geland' : `${Math.round(120 * (1 - deel))} m`;
+      getal.textContent = deel > .995 ? '0 m' : `${Math.round(120 * (1 - deel))} m`;
       clearTimeout(rust); rust = setTimeout(() => meter.style.setProperty('--kantel', '0deg'), 120);
     }
     vorige = scrollY;
@@ -72,21 +74,32 @@ $$('[data-kiezer]').forEach((k) => {
   new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { $$('img', podium).forEach((im) => { im.loading = 'eager'; }); o.disconnect(); } }, { rootMargin: '300px' }).observe(k);
 });
 
-/* Loep over een foto op volle resolutie */
+/* Loep over een foto op volle resolutie. Staat er direct, scherpt aan zodra de grote foto binnen is,
+   en glijdt zelf over het dak tot je hem overneemt. */
 $$('[data-loep]').forEach((el) => {
-  const glas = $('.loep-glas', el); let px = .57, py = .38;
+  const glas = $('.loep-glas', el), foto = $('img', el); let px = .5, py = .36, zelf = false, zicht = false, loopt = false;
   const teken = () => {
-    const b = el.clientWidth, h = $('img', el).clientHeight, d = glas.offsetWidth - 8, bw = 4000 / Math.min(devicePixelRatio, 1.5), bh = bw * 9 / 16;
+    const b = el.clientWidth, h = foto.clientHeight, d = glas.offsetWidth - 8, bw = 4000 / Math.min(devicePixelRatio, 1.5), bh = bw * 9 / 16;
     glas.style.setProperty('--lx', `${px * b}px`); glas.style.setProperty('--ly', `${py * h}px`);
     glas.style.backgroundSize = `${bw}px ${bh}px`; glas.style.backgroundPosition = `${d / 2 - px * bw}px ${d / 2 - py * bh}px`;
   };
-  const naar = (e) => { const r = $('img', el).getBoundingClientRect(); px = klem((e.clientX - r.left) / r.width, 0, 1); py = klem((e.clientY - r.top) / r.height, 0, 1); teken(); };
+  const glijd = (t) => { loopt = !zelf && zicht && !rustig; if (!loopt) return; px = .46 + .12 * Math.cos(t / 2600); py = .36 + .07 * Math.sin(t / 1700); teken(); requestAnimationFrame(glijd); };
+  const neem = () => { zelf = true; el.classList.add('gebruikt'); };
+  const naar = (e) => { neem(); const r = foto.getBoundingClientRect(); px = klem((e.clientX - r.left) / r.width, 0, 1); py = klem((e.clientY - r.top) / r.height, 0, 1); teken(); };
   el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) naar(e); });
   el.addEventListener('pointerdown', naar);
-  el.addEventListener('keydown', (e) => { const s = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!s) return; e.preventDefault(); px = klem(px + s[0] * .03, 0, 1); py = klem(py + s[1] * .05, 0, 1); teken(); });
+  el.addEventListener('keydown', (e) => { const s = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!s) return; e.preventDefault(); neem(); px = klem(px + s[0] * .03, 0, 1); py = klem(py + s[1] * .05, 0, 1); teken(); });
   new ResizeObserver(teken).observe(el);
-  new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; o.disconnect(); const im = new Image(); im.onload = () => { glas.style.backgroundImage = `url(${el.dataset.loep})`; teken(); el.classList.add('klaar'); }; im.src = el.dataset.loep; }, { rootMargin: '200px' }).observe(el);
+  const toon = (src) => { glas.style.backgroundImage = `url("${src}")`; teken(); el.classList.add('klaar'); };
+  const eerst = () => { if (!glas.style.backgroundImage) toon(foto.currentSrc); };
+  foto.loading = 'eager'; foto.complete && foto.naturalWidth ? eerst() : foto.addEventListener('load', eerst, { once: true });
+  let gehaald = false;
+  new IntersectionObserver(([e]) => { zicht = e.isIntersecting; if (!zicht) return; if (!loopt) requestAnimationFrame(glijd); if (gehaald) return; gehaald = true; const im = new Image(); im.onload = () => toon(im.src); im.src = el.dataset.loep; }).observe(el);
 });
+
+/* Hoogteschuif (vastgoed) en formaatkader (video) */
+$$('[data-stijg]').forEach((el) => { const i = $('input', el), im = $('img', el); const zet = () => im.style.setProperty('--zoom', 3 - 2 * (i.value / 100) ** .7); i.addEventListener('input', zet); zet(); });
+$$('[data-kader]').forEach((el) => { const zet = () => { const [b, h] = $('[name=formaat]:checked').value.split(' / '); $('.kader-rand', el).style.width = `${b / h / (16 / 9) * 100}%`; }; $$('[name=formaat]').forEach((i) => i.addEventListener('change', zet)); zet(); });
 
 /* Galerij met lichtbak. Zonder script opent de link gewoon de foto. */
 {
@@ -113,22 +126,52 @@ $$('[data-loep]').forEach((el) => {
   }
 }
 
-/* Kaart */
+/* Kaart: de drone vliegt met een veer naar de plaats die het dichtst bij je muis ligt */
 $$('[data-kaart]').forEach((k) => {
-  const lijn = $('.route', k), uitleg = $('.kaart-uitleg', k), basis = $('.basis', k), ox = +basis.getAttribute('cx'), oy = +basis.getAttribute('cy');
-  let x = ox, y = oy, beurt = 0;
-  const wijs = (g) => {
-    $$('.plaats', k).forEach((p) => p.classList.toggle('aan', p === g));
-    const { km, naam } = g.dataset, nx = +g.dataset.x, ny = +g.dataset.y, mijn = ++beurt, x0 = x, y0 = y, t0 = performance.now();
-    uitleg.textContent = `${naam} ligt hemelsbreed ${km} km van mijn vertrekpunt.${km <= 9 ? ' Hier rijd ik gratis naartoe.' : ''}`;
-    const stap = (t) => { if (mijn !== beurt) return; const d = rustig ? 1 : klem((t - t0) / 350, 0, 1), e = 1 - (1 - d) ** 3; x = x0 + (nx - x0) * e; y = y0 + (ny - y0) * e; lijn.setAttribute('x2', x); lijn.setAttribute('y2', y); if (d < 1) requestAnimationFrame(stap); };
-    requestAnimationFrame(stap);
+  const svg = $('svg', k), route = $('.route', k), drone = $('.kaartdrone', k), kantel = $('.kaartdrone-kantel', k), [naam, uitleg] = $('.kaart-uitleg', k).children;
+  const basis = $('.basis', k), ox = +basis.getAttribute('cx'), oy = +basis.getAttribute('cy'), gratis = +k.dataset.gratis, lijst = $$('[data-plaats]');
+  const vlakken = $$('.gemeenten path', k), plaatsen = $$('.plaats', k).map((g) => ({ g, x: +g.dataset.x, y: +g.dataset.y, km: +g.dataset.km, naam: g.dataset.naam }));
+  plaatsen.forEach((p) => { const q = svg.createSVGPoint(); q.x = p.x; q.y = p.y; p.vlak = vlakken.find((v) => v.isPointInFill(q)); });
+  let x = ox, y = oy, vx = 0, vy = 0, doel = null, loopt = false, vorig = 0, zelf = false, klok, beurt = 0;
+  const teken = () => {
+    const l = Math.hypot(x - ox, y - oy), bocht = Math.min(l * .16, 40);
+    drone.setAttribute('transform', `translate(${x.toFixed(1)} ${(y - 26).toFixed(1)})`); kantel.setAttribute('transform', `rotate(${klem(vx * .045, -24, 24).toFixed(1)})`);
+    route.setAttribute('d', `M${ox} ${oy}Q${((ox + x) / 2).toFixed(1)} ${((oy + y) / 2 - bocht).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`);
   };
-  $$('.plaats', k).forEach((g) => { g.addEventListener('pointerenter', () => wijs(g)); g.addEventListener('click', () => wijs(g)); });
+  const stap = (t) => {
+    let dt = Math.min((t - vorig) / 1000, .1); vorig = t;
+    for (; dt > 0; dt -= .008) { const s = Math.min(dt, .008); vx += ((doel.x - x) * 38 - vx * 10.5) * s; vy += ((doel.y - y) * 38 - vy * 10.5) * s; x += vx * s; y += vy * s; }
+    if (Math.hypot(doel.x - x, doel.y - y) < .3 && Math.hypot(vx, vy) < 2) { x = doel.x; y = doel.y; vx = vy = 0; loopt = false; } else requestAnimationFrame(stap);
+    teken();
+  };
+  const wijs = (p) => {
+    if (p === doel) return; doel = p;
+    plaatsen.forEach((q) => q.g.classList.toggle('aan', q === p)); vlakken.forEach((v) => v.classList.toggle('aan', v === p.vlak)); lijst.forEach((li) => li.classList.toggle('aan', li.dataset.plaats === p.naam));
+    naam.textContent = p.naam; uitleg.textContent = `${p.km} km hemelsbreed.${p.km <= gratis - 5 ? ' Hier rijd ik gratis naartoe.' : ''}`;
+    if (rustig) { x = p.x; y = p.y; return teken(); }
+    if (!loopt) { loopt = true; vorig = performance.now(); requestAnimationFrame(stap); }
+  };
+  const neem = () => { zelf = true; clearInterval(klok); };
+  const naar = (e) => { const r = svg.getBoundingClientRect(), b = svg.viewBox.baseVal, mx = b.x + (e.clientX - r.left) / r.width * b.width, my = b.y + (e.clientY - r.top) / r.height * b.height; neem(); wijs(plaatsen.reduce((a, p) => (Math.hypot(p.x - mx, p.y - my) < Math.hypot(a.x - mx, a.y - my) ? p : a))); };
+  svg.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) naar(e); }); svg.addEventListener('pointerdown', naar);
+  lijst.forEach((li) => { const p = plaatsen.find((q) => q.naam === li.dataset.plaats); li.addEventListener('pointerenter', () => { neem(); wijs(p); }); });
+  teken();
+  if (!rustig) { const ronde = ['Winterswijk', 'Groenlo', 'Lochem', 'Zutphen', 'Doetinchem', 'Dinxperlo'].map((n) => plaatsen.find((p) => p.naam === n)); new IntersectionObserver(([e]) => { clearInterval(klok); if (e.isIntersecting && !zelf) klok = setInterval(() => wijs(ronde[beurt++ % ronde.length]), 2600); }, { threshold: .35 }).observe(svg); }
 });
 
-/* Vragen: een tegelijk open per lijst */
-$$('.vragen').forEach((l) => l.addEventListener('toggle', (e) => { if (e.target.open) $$('details[open]', l).forEach((d) => { if (d !== e.target) d.open = false; }); }, true));
+/* Vragen: open en dicht met dezelfde beweging, een tegelijk open per lijst */
+$$('.vragen').forEach((l) => {
+  const lopend = new WeakMap();
+  const zet = (d, open) => {
+    const nu = d.getBoundingClientRect().height; lopend.get(d)?.cancel(); d.classList.toggle('sluit', !open); if (open) d.open = true;
+    if (rustig) { d.open = open; d.classList.remove('sluit'); return; }
+    const kop = $('summary', d).offsetHeight, rand = d.offsetHeight - d.clientHeight, straks = kop + rand + (open ? $('.antwoord', d).offsetHeight : 0);
+    const a = d.animate({ height: [`${nu}px`, `${straks}px`] }, { duration: 380, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'forwards' });
+    $('.antwoord', d).animate({ opacity: open ? [0, 1] : [1, 0] }, { duration: open ? 380 : 220, fill: 'forwards' }); lopend.set(d, a);
+    a.onfinish = () => { d.open = open; d.classList.remove('sluit'); a.cancel(); lopend.delete(d); };
+  };
+  l.addEventListener('click', (e) => { const s = e.target.closest('summary'); if (!s) return; e.preventDefault(); const d = s.parentElement, open = !d.open || d.classList.contains('sluit'); if (open) $$('details[open]:not(.sluit)', l).forEach((x) => x !== d && zet(x, false)); zet(d, open); });
+});
 
 /* Contactformulier */
 {

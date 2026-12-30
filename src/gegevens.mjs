@@ -37,7 +37,7 @@ export const incl = (n) => `€${euro(Math.round(n * (1 + BTW) * 100) / 100)}`;
 
 export const diensten = [
   {
-    slug: 'dakinspectie', naam: 'Dakinspectie', prijs: 169, foto: 'leien-dak-detail',
+    slug: 'dakinspectie', naam: 'Dakinspectie', prijs: 169, foto: 'leien-dak-detail', kopfoto: 'boerderij-leien-dak', positie: '60% 45%',
     fotoAlt: 'Dronefoto van een oud leien dak met losse en verschoven leien, een dakraam en een loden hoekkeper',
     fotoTekst: 'Uitsnede uit een dronefoto van een boerderij in de Alpen, 2023.',
     kort: 'Elke pan, goot en schoorsteen in beeld, zonder ladder of steiger.',
@@ -62,7 +62,7 @@ export const diensten = [
     ],
   },
   {
-    slug: 'vastgoedfotografie', naam: 'Vastgoedfotografie', prijs: 199, foto: 'nieuwbouw-daken-achterhoek',
+    slug: 'vastgoedfotografie', naam: 'Vastgoedfotografie', prijs: 199, foto: 'nieuwbouw-daken-achterhoek', kopfoto: 'woonwijk-winter-achterhoek',
     fotoAlt: 'Luchtfoto van bakstenen nieuwbouwwoningen met tuinen in een Achterhoekse woonwijk, met resten sneeuw',
     fotoTekst: 'Woonwijk in de Achterhoek, januari 2023.',
     kort: 'Woning, tuin en ligging in een beeld. Klaar voor Funda.',
@@ -112,7 +112,7 @@ export const diensten = [
     ],
   },
   {
-    slug: 'drone-video', naam: 'Drone-video', prijs: 249, foto: 'vaart-zonsondergang-achterhoek',
+    slug: 'drone-video', naam: 'Drone-video', prijs: 249, foto: 'vaart-zonsondergang-achterhoek', kopfoto: 'watertoren-achterhoek', positie: '50% 35%',
     fotoAlt: 'Kaarsrechte vaart met bomen langs de oever, de lage zon spiegelt in het water',
     fotoTekst: 'Vaart in de Achterhoek bij zonsondergang, april 2023.',
     kort: 'Korte clips voor Instagram, LinkedIn en je website.',

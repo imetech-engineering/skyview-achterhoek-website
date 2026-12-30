@@ -24,8 +24,8 @@ function kop(pad) {
   return `<a class="overslaan" href="#inhoud">Naar de inhoud</a>
 <header class="kop">
   <a class="kop-logo" href="/" aria-label="SkyView Achterhoek, naar de homepage">
-    <img class="logo-licht" src="/logo/logo-licht.webp" alt="" width="480" height="134">
-    <img class="logo-blauw" src="/logo/logo-blauw.webp" alt="" width="480" height="134">
+    <img class="logo-licht" src="/logo/logo-licht.webp?v=2" alt="" width="1207" height="300">
+    <img class="logo-blauw" src="/logo/logo-blauw.webp?v=2" alt="" width="1207" height="300">
   </a>
   <button class="menuknop" type="button" aria-expanded="false" aria-controls="menu"><span class="menuknop-tekst">Menu</span><i aria-hidden="true"></i></button>
   <nav id="menu" class="menu" aria-label="Hoofdmenu">
@@ -36,6 +36,7 @@ function kop(pad) {
     ${menu.map(([h, t]) => `<a href="${h}"${hier(h)}>${t}</a>`).join('\n    ')}
     <a class="knop" href="/contact/"${hier('/contact/')}>Offerte aanvragen</a>
   </nav>
+  <span class="voortgang" aria-hidden="true"></span>
 </header>`;
 }
 
@@ -43,7 +44,7 @@ function voet(pad) {
   return `<footer class="voet">
   <div class="wrap voet-raster">
     <div class="voet-merk">
-      <img src="/logo/logo-licht.webp" alt="SkyView Achterhoek" width="480" height="134" loading="lazy">
+      <img src="/logo/logo-licht.webp?v=2" alt="SkyView Achterhoek" width="1207" height="300" loading="lazy">
       <p>Dronefotografie, dakinspecties en video vanuit Aalten.</p>
     </div>
     <nav aria-label="Diensten"><h2>Diensten</h2><ul>${diensten.map((d) => `<li><a href="/${d.slug}/">${d.naam}</a></li>`).join('')}</ul></nav>
@@ -61,10 +62,10 @@ function voet(pad) {
   </div>
 </footer>
 ${pad === '/contact/' ? '' : `<div class="mobielbalk"><a href="tel:${bedrijf.tel}">Bellen</a><a class="knop" href="/contact/">Offerte aanvragen</a></div>`}
-<div class="hoogte" aria-hidden="true"><span class="hoogte-top">120 m</span><span class="hoogte-lijn"></span><span class="hoogte-drone"><svg viewBox="0 0 48 24" width="48" height="24"><path d="M4 5h14M30 5h14M11 5v4M37 5v4M11 9l8 2M37 9l-8 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="18" y="8" width="12" height="7" rx="3" fill="currentColor"/><circle cx="24" cy="17" r="2.6" fill="currentColor"/></svg><b>120 m</b></span><span class="hoogte-grond">0 m</span></div>`;
+<div class="hoogte" aria-hidden="true"><span class="hoogte-lijn"></span><span class="hoogte-drone"><svg viewBox="0 0 48 24" width="48" height="24"><path d="M4 5h14M30 5h14M11 5v4M37 5v4M11 9l8 2M37 9l-8 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="18" y="8" width="12" height="7" rx="3" fill="currentColor"/><circle cx="24" cy="17" r="2.6" fill="currentColor"/></svg><b>120 m</b></span></div>`;
 }
 
-export function pagina({ pad, titel, omschrijving, body, schema = [], donker = false, noindex = false, kruimel }) {
+export function pagina({ pad, titel, omschrijving, body, schema = [], noindex = false, kruimel }) {
   const url = SITE + pad;
   const graf = [bedrijfSchema(), { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: bedrijf.naam, inLanguage: 'nl-NL', publisher: { '@id': `${SITE}/#bedrijf` } },
     { '@type': 'WebPage', '@id': url, url, name: titel, description: omschrijving, inLanguage: 'nl-NL', isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#bedrijf` } }, ...schema];
@@ -99,10 +100,9 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<meta name="robots" cont
 ${umami ? `<script defer src="${umami.src}" data-website-id="${umami.id}" data-host-url="${umami.host}"></script>` : ''}
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graf }).replace(/</g, '\\u003c')}</script>
 </head>
-<body class="${donker ? 'op-foto' : ''}">
+<body class="op-foto">
 ${kop(pad)}
 <main id="inhoud">
-${kruimel ? `<nav class="kruimel wrap" aria-label="Kruimelpad"><a href="/">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">${kruimel}</span></nav>` : ''}
 ${body}
 </main>
 ${voet(pad)}
@@ -131,3 +131,15 @@ export const aanbod = (d) => ({
   priceSpecification: { '@type': 'UnitPriceSpecification', price: d.prijs, priceCurrency: 'EUR', valueAddedTaxIncluded: false },
 });
 export const faqSchema = (lijst) => ({ '@type': 'FAQPage', mainEntity: lijst.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+
+/* Kop van elke binnenpagina: foto of effen avondblauw, met kruimelpad en titel. */
+export const icoon = (n) => ({
+  bel: '<path d="M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.500 6 8.500-6"/>',
+  plek: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
+}[n]).replace(/^/, '<svg class="icoon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">') + '</svg>';
+export const kopband = ({ kruimel, h1, intro = '', foto, positie = '50% 50%', extra = '', klasse = '' }) => `<section class="kopband ${foto ? 'kopband-foto' : ''} ${klasse}"${foto ? ' data-held' : ''}>
+  ${foto ? beeld(foto, '', { eager: true, klasse: 'held-beeld', attrs: `style="object-position:${positie}"` }) : ''}
+  <div class="wrap kopband-tekst"><nav class="kruimel" aria-label="Kruimelpad"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">${kruimel}</span></nav>
+  <h1>${h1}</h1>${intro ? `<p class="intro">${intro}</p>` : ''}${extra}</div>
+</section>`;

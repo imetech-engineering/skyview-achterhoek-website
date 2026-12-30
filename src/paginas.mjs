@@ -4,6 +4,8 @@ import { beeld, grootste, beeldMaat, esc, aanbod, faqSchema, kopband, icoon } fr
 
 const gemeenten = JSON.parse(readFileSync(new URL('./gemeenten.json', import.meta.url)));
 
+const landen = JSON.parse(readFileSync(new URL('./landen.json', import.meta.url)));
+
 const vraaglijst = (l) => `<div class="vragen">${l.map(([q, a]) => `<details><summary>${q}</summary><div class="antwoord"><p>${a}</p></div></details>`).join('')}</div>`;
 
 const slot = (kop, tekst, dienst = '') => `<section class="slot">
@@ -26,23 +28,29 @@ const kaartpunten = plaatsen.map(([naam, lat, lon]) => {
   const x = (lon - bedrijf.lon) * 111.32 * Math.cos(bedrijf.lat * rad);
   return { naam, x, y: -y, km: Math.round(Math.hypot(x, y)) };
 }).sort((a, b) => a.km - b.km);
-const kaart = (() => {
+/* Steden die op de uitgezoomde kaart staan, om je te orienteren. */
+const steden = [['Aalten', 51.925, 6.581], ['Arnhem', 51.985, 5.899], ['Nijmegen', 51.843, 5.859], ['Enschede', 52.221, 6.894], ['Apeldoorn', 52.211, 5.970], ['Zwolle', 52.517, 6.083], ['Utrecht', 52.091, 5.122], ['Amsterdam', 52.373, 4.893], ['Rotterdam', 51.924, 4.478], ['Den Haag', 52.078, 4.288], ['Eindhoven', 51.441, 5.470], ['Groningen', 53.219, 6.567], ['Leeuwarden', 53.201, 5.800], ['Maastricht', 50.851, 5.691], ['Den Bosch', 51.690, 5.304], ['Middelburg', 51.499, 3.611], ['Münster', 51.961, 7.626], ['Essen', 51.456, 7.012], ['Osnabrück', 52.280, 8.047], ['Keulen', 50.938, 6.960]];
+const maakKaart = (rekenen) => {
   const s = 14, ox = 420, oy = 440;
   const links = ['Doetinchem', 'Terborg', 'Ulft', 'Vorden', 'Zutphen', "'s-Heerenberg", 'Zelhem', 'Borculo'];
   const g = reis.gratisKm;
-  return `<div class="kaart" data-kaart data-gratis="${g}">
-  <svg viewBox="-60 -95 740 752" role="img" aria-label="Kaart van de Achterhoek met de afstand vanaf Aalten naar ${kaartpunten.length} plaatsen">
-    <g class="gemeenten">${Object.values(gemeenten).map((d) => `<path d="${d}"/>`).join('')}</g>
-    <circle class="ring" cx="${ox}" cy="${oy}" r="${g * s}"/><text class="ringtekst" x="${ox + 4}" y="${oy - g * s - 9}" text-anchor="middle">${g} km</text>
+  const kx = 111.32 * Math.cos(bedrijf.lat * rad) * s, ky = 111.2 * s;
+  return `<div class="kaart${rekenen ? ' reiskaart' : ''}" data-kaart data-gratis="${g}" data-kx="${kx.toFixed(3)}" data-ky="${ky}">
+  <svg viewBox="${rekenen ? '-62 -100 765 777' : '-60 -95 740 752'}" role="img" aria-label="${rekenen ? 'Kaart waarop je een plek kunt aanklikken. Met het adresveld kan hetzelfde.' : `Kaart van de Achterhoek met de afstand vanaf Aalten naar ${kaartpunten.length} plaatsen`}">${rekenen ? `
+    <g class="landen"><g class="be">${landen.be.map((d) => `<path d="${d}"/>`).join('')}</g><g data-land>${landen.de.map((d) => `<path d="${d}"/>`).join('')}</g><g class="nl" data-land>${landen.nl.map((d) => `<path d="${d}"/>`).join('')}</g></g>` : ''}
+    <g class="gemeenten" data-land>${Object.values(gemeenten).map((d) => `<path d="${d}"/>`).join('')}</g>
+    ${rekenen ? '' : `<circle class="ring" cx="${ox}" cy="${oy}" r="${g * s}"/><text class="ringtekst" x="${ox + 4}" y="${oy - g * s - 9}" text-anchor="middle">${g} km</text>`}
     <path class="route" d=""/>
     ${kaartpunten.map((p) => { const X = (ox + p.x * s).toFixed(0), Y = (oy + p.y * s).toFixed(0), l = links.includes(p.naam);
       return `<g class="plaats" data-km="${p.km}" data-naam="${esc(p.naam)}" data-x="${X}" data-y="${Y}"><circle class="golf" cx="${X}" cy="${Y}" r="6"/><circle class="stip" cx="${X}" cy="${Y}" r="5"/><text x="${+X + (l ? -12 : p.naam === 'Aalten' ? 28 : 12)}" y="${+Y + 5}"${l ? ' text-anchor="end"' : ''}>${esc(p.naam)}</text></g>`; }).join('\n    ')}
+    ${rekenen ? `<g class="steden">${steden.map(([n, la, lo]) => `<g data-x="${(ox + (lo - bedrijf.lon) * kx).toFixed(0)}" data-y="${(oy - (la - bedrijf.lat) * ky).toFixed(0)}"><circle r="4"/><text x="9" y="5">${n}</text></g>`).join('')}</g><g class="speld" hidden><circle class="golf" r="6"/><circle class="stip" r="6"/></g>` : ''}
     <circle class="basis" cx="${ox}" cy="${oy}" r="7"/>
     <g class="kaartdrone" transform="translate(${ox} ${oy})"><g class="kaartdrone-kantel"><circle r="21"/><path d="M-13-5h9M4-5h9M-8.500-5v3M8.500-5v3M-8.500-2l5 2M8.500-2l-5 2" fill="none" stroke-width="2" stroke-linecap="round"/><rect x="-5" y="-3" width="10" height="6" rx="2.500"/><circle class="lens" cy="4.500" r="2.200"/></g></g>
   </svg>
-  <p class="kaart-uitleg"><b>Aalten</b><span>Wijs een plaats aan en ik vlieg erheen.</span></p>
+  ${rekenen ? '<div class="kaart-balk"><p class="kaart-bedrag" aria-hidden="true" hidden></p><button class="kaartknop" type="button">Verder uitzoomen</button></div>' : '<p class="kaart-uitleg"><b>Aalten</b><span>Wijs een plaats aan en ik vlieg erheen.</span></p>'}
 </div>`;
-})();
+};
+const kaart = maakKaart(false);
 
 const stappen = `<ol class="stappen">
   <li><h3>Je vertelt wat je nodig hebt</h3><p>Locatie, soort opdracht en de datum die je in gedachten hebt.</p></li>
@@ -143,9 +151,9 @@ ${slot('Zullen we een moment prikken?', 'Stuur het adres en de datum die je in g
 /* Per dienst een eigen proefje met echte foto's: zelf ervaren wat je krijgt. */
 const proef = {
   dakinspectie: () => `<section class="loepdeel"><div class="wrap loepdeel-raster"><div><h2>Bekijk zelf hoe scherp het is</h2><p>Dit is een gewone dronefoto. Onder de loep zie je losse leien, de hoekkeper en de goot.</p></div>${loep}</div></section>`,
-  vastgoedfotografie: () => `<section class="loepdeel"><div class="wrap loepdeel-raster"><div><h2>Van huis tot ligging</h2><p>Hoger vliegen laat zien hoe een huis erbij ligt. Schuif de drone omhoog en de buurt komt in beeld.</p></div>
-    <div class="stijg" data-stijg><div class="stijg-beeld">${beeld('nieuwbouw-daken-achterhoek', 'Nieuwbouwwoningen van bovenaf, met steeds meer omgeving in beeld', { sizes: '(min-width: 1000px) 140vw, 250vw' })}</div>
-    <label for="stijg">Lager</label><input id="stijg" type="range" min="0" max="100" value="0" aria-label="Vlieghoogte"><span aria-hidden="true">Hoger</span></div></div></section>`,
+  vastgoedfotografie: () => `<section class="loepdeel"><div class="wrap loepdeel-raster"><div><h2>Van huis tot ligging</h2><p>Van dichtbij zie je het huis, het dak en de tuin. Ga hoger en je ziet waar het staat: de straat, het groen en de rest van het dorp.</p></div>
+    <div class="stijg" data-stijg><div class="stijg-beeld"><div class="stijg-vlak">${beeld('woonwijk-winter-achterhoek', 'Een vrijstaand blok nieuwbouwwoningen, met steeds meer van het dorp eromheen in beeld', { sizes: '(min-width: 1000px) 140vw, 200vw' })}${beeld('huis-van-dichtbij', '', { sizes: '(min-width: 1000px) 62vw, 100vw', klasse: 'stijg-huis' })}</div></div>
+    <button type="button" data-naar="0">Het huis</button><input id="stijg" type="range" min="0" max="100" value="0" aria-label="Van het huis naar de hele buurt"><button type="button" data-naar="100">De buurt</button></div></div></section>`,
   luchtfotografie: () => `<section class="deel deel-nacht"><div class="wrap"><div class="kopregel"><h2>Uit de Achterhoek, vanuit de lucht</h2><a class="tekstlink" href="/portfolio/">Hele portfolio</a></div>${galerij(portfolio.filter((p) => p.regio && p.foto !== 'boerenland-houtwallen-achterhoek').slice(0, 4))}</div></section>`,
   'drone-video': () => `<section class="loepdeel"><div class="wrap loepdeel-raster"><div><h2>Eén plek, drie kaders</h2><p>Een reel vraagt een ander beeld dan je website. Kies een formaat en zie wat er in het kader valt.</p>
     <div class="keuzes formaten" role="group" aria-label="Formaat">${[['16 / 9', 'Website, liggend'], ['1 / 1', 'Bericht, vierkant'], ['9 / 16', 'Reel, staand']].map(([v, t], i) => `<label><input type="radio" name="formaat" value="${v}"${i ? '' : ' checked'}><span>${t}</span></label>`).join('')}</div></div>
@@ -171,20 +179,21 @@ const tarieven = {
   body: `${kopband({ kruimel: 'Tarieven', h1: 'Wat kost dronefotografie?', intro: `Je betaalt een vaste prijs per opdracht, van ${excl(149)} tot ${excl(249)} exclusief btw. Vliegen, bewerken en aanleveren zit erbij in.`, foto: 'woonwijk-winter-achterhoek' })}
 <section class="wrap deel"><div class="tabelrand"><table class="prijzen"><caption class="vh">Tarieven per dienst</caption><thead><tr><th scope="col">Dienst</th><th scope="col">Wat je krijgt</th><th scope="col">Excl. btw</th><th scope="col">Incl. btw</th></tr></thead>
 <tbody>${diensten.map((d) => `<tr><th scope="row"><a href="/${d.slug}/">${d.naam}</a></th><td>${d.krijgt[0]}. ${d.krijgt[1]}.</td><td data-l="Excl. btw"><b>${excl(d.prijs)}</b></td><td data-l="Incl. btw">${incl(d.prijs)}</td></tr>`).join('')}</tbody></table></div></section>
-<section class="deel deel-mist"><div class="wrap tweeluik">
-  <div><h2>Bijkomende kosten</h2><dl class="extra">
+<section class="deel deel-mist"><div class="wrap"><h2>Bijkomende kosten</h2><dl class="extra">
     <div><dt>Reiskosten</dt><dd>Gratis binnen ${reis.gratisKm} km van Aalten. Daarbuiten €0,35 per km, heen en terug.</dd></div>
     <div><dt>Opstart buiten ${reis.gratisKm} km</dt><dd>€${reis.opstart}, eenmalig per opdracht.</dd></div>
     <div><dt>Extra nabewerking of spoed</dt><dd>€60 per uur, altijd vooraf besproken.</dd></div>
-  </dl><p>Bedragen exclusief btw.</p></div>
-  <div class="reis" data-reis data-lat="${bedrijf.lat}" data-lon="${bedrijf.lon}" data-gratis="${reis.gratisKm}" data-km="${reis.perKm}" data-opstart="${reis.opstart}">
-    <h2>Bereken je reiskosten</h2>
+  </dl><p class="klein">Bedragen exclusief btw.</p></div></section>
+<section class="deel deel-nacht" id="reiskosten"><div class="wrap reisdeel" data-reis data-lat="${bedrijf.lat}" data-lon="${bedrijf.lon}" data-gratis="${reis.gratisKm}" data-km="${reis.perKm}" data-opstart="${reis.opstart}">
+  <div><h2>Bereken je reiskosten</h2><p>Klik je plek aan op de kaart of vul een adres in. Verder weg dan de Achterhoek mag ook.</p>
+  <div class="reis">
     <form novalidate><label for="reis-adres">Adres of plaats</label>
       <div class="reis-veld"><input id="reis-adres" type="text" autocomplete="off" spellcheck="false" placeholder="Bijvoorbeeld Markt 1, Doetinchem" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="reis-lijst"><button class="knop" type="submit">Bereken</button><ul id="reis-lijst" role="listbox" aria-label="Gevonden adressen" hidden></ul></div>
     </form>
-    <div class="reis-uitkomst" role="status" aria-live="polite"><p>Vul een plaats in en je ziet direct wat de rit kost.</p></div>
-    <p class="klein">Je invoer gaat naar OpenStreetMap-diensten (Photon en OSRM) om de afstand te berekenen. Het bedrag is een indicatie, exclusief btw.</p>
-  </div>
+    <div class="reis-uitkomst" role="status" aria-live="polite"><p>Kies een plek en je ziet direct wat de rit kost.</p></div>
+    <p class="klein">Je keuze gaat naar OpenStreetMap-diensten (Photon en OSRM) om de afstand te berekenen. Het bedrag is een indicatie, exclusief btw.</p>
+  </div></div>
+  ${maakKaart(true)}
 </div></section>
 ${slot('Weet je al wat je nodig hebt?', 'Stuur je opdracht door. Je krijgt binnen 24 uur op werkdagen een offerte.')}`,
 };
@@ -195,7 +204,7 @@ const werkgebied = {
   omschrijving: 'SkyView Achterhoek vliegt in Aalten, Winterswijk, Doetinchem, Groenlo, Lichtenvoorde en de rest van de Achterhoek. Geen reiskosten binnen 15 km.',
   body: `${kopband({ kruimel: 'Werkgebied', h1: 'Dronefotograaf in de hele Achterhoek', intro: `Ik vertrek vanaf de Vierde Broekdijk in Aalten. Binnen ${reis.gratisKm} kilometer over de weg betaal je geen reiskosten.`, foto: 'boerenland-houtwallen-achterhoek' })}
 <section class="deel deel-nacht deel-nacht-na"><div class="wrap werkgebied-raster">${kaart}
-<div><h2>Afstand per plaats</h2><p>Hemelsbreed gemeten. Voor de reiskosten telt de afstand over de weg, die <a href="/tarieven/">bereken je hier</a>.</p>
+<div><h2>Afstand per plaats</h2><p>Hemelsbreed gemeten. Voor de reiskosten telt de afstand over de weg, die <a href="/tarieven/#reiskosten">bereken je hier</a>.</p>
 <ul class="plaatslijst">${kaartpunten.map((p) => `<li data-plaats="${esc(p.naam)}">${esc(p.naam)} <span>${p.km} km</span></li>`).join('')}</ul></div></div></section>
 <section class="deel wrap tweeluik"><div><h2>Staat je plaats er niet bij?</h2><p>Vraag het gerust. Ook buiten de Achterhoek kom ik langs, en over de grens in Duitsland bekijk ik eerst welke regels daar gelden.</p></div>
 <div><h2>Mag ik er vliegen?</h2><p>Niet overal is vliegen toegestaan. Ik controleer elke locatie voordat ik een offerte stuur, dus je betaalt nooit voor een vlucht die niet mag.</p></div></section>
@@ -267,7 +276,7 @@ const privacy = juridisch('/privacyverklaring/', 'Privacyverklaring', 'Welke geg
 <h2>Welke gegevens</h2><ul><li>Naam, e-mailadres en telefoonnummer als je contact opneemt.</li><li>De inhoud van je bericht en de locatie van de opdracht.</li><li>Gegevens die nodig zijn voor de offerte, uitvoering en factuur.</li><li>Beelden die ik tijdens een opdracht maak. Herkenbare personen en kentekens vermijd ik of maak ik onherkenbaar.</li></ul>
 <h2>Waarvoor en op welke grondslag</h2><ul><li>Je aanvraag beantwoorden en de opdracht uitvoeren: uitvoering van een overeenkomst.</li><li>Administratie bijhouden: wettelijke verplichting.</li><li>De website veilig laten werken: gerechtvaardigd belang.</li></ul>
 <h2>Cookies en bezoekersanalyse</h2>${umami ? '<p>Deze website plaatst geen cookies. Ik tel bezoeken met Umami op een eigen server. Daarbij worden geen cookies gebruikt en ben je niet over meerdere dagen te volgen.</p>' : '<p>Deze website plaatst geen cookies en gebruikt geen bezoekersanalyse.</p>'}
-<h2>Diensten van derden</h2><ul><li>Het contactformulier wordt verwerkt door Web3Forms en komt daarna per e-mail bij mij binnen.</li><li>De reiskostenberekening gebruikt Photon (Komoot) en OSRM. Wat je daar invult gaat alleen naar die diensten als je de berekening gebruikt. Ik bewaar die invoer niet.</li><li>Lettertypen en afbeeldingen komen van de website zelf.</li></ul><p>Ik verkoop je gegevens niet.</p>
+<h2>Diensten van derden</h2><ul><li>Het contactformulier wordt verwerkt door Web3Forms en komt daarna per e-mail bij mij binnen.</li><li>De reiskostenberekening gebruikt Photon (Komoot) en OSRM. Wat je daar invult of aanklikt gaat alleen naar die diensten als je de berekening gebruikt. Ik bewaar die invoer niet.</li><li>Lettertypen en afbeeldingen komen van de website zelf.</li></ul><p>Ik verkoop je gegevens niet.</p>
 <h2>Bewaartermijn</h2><p>Ik bewaar gegevens niet langer dan nodig is voor het doel, tenzij de wet een langere termijn voorschrijft.</p>
 <h2>Je rechten</h2><p>Je mag je gegevens inzien, laten corrigeren, laten verwijderen, laten beperken of overdragen. Stuur een bericht naar <a href="mailto:${bedrijf.mail}">${bedrijf.mail}</a>. Ik reageer binnen vier weken. Kom je er met mij niet uit, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.</p>${gegevens}`);
 
@@ -278,7 +287,7 @@ const voorwaarden = juridisch('/algemene-voorwaarden/', 'Algemene voorwaarden', 
 const disclaimer = juridisch('/disclaimer/', 'Disclaimer', 'Over de informatie en het beeldmateriaal op de website van SkyView Achterhoek.', `
 <h2>Informatie op deze website</h2><p>Ik houd de informatie zo goed mogelijk actueel, maar je kunt er geen rechten aan ontlenen. Levertijden en specificaties zijn indicatief. De prijs in je offerte is leidend.</p>
 <h2>Offertes</h2><p>Offertes zijn vrijblijvend, tenzij we iets anders afspreken. Een opdracht komt tot stand na schriftelijke bevestiging.</p>
-<h2>Beeldmateriaal</h2><p>Alle dronefoto's op deze website heb ik zelf gemaakt. Foto's van buiten de Achterhoek staan apart in het portfolio. Overnemen mag alleen met toestemming. De kaart van het werkgebied gebruikt gemeentegrenzen van CBS en Kadaster (CC BY 4.0).</p>
+<h2>Beeldmateriaal</h2><p>Alle dronefoto's op deze website heb ik zelf gemaakt. Foto's van buiten de Achterhoek staan apart in het portfolio. Overnemen mag alleen met toestemming. De kaart van het werkgebied gebruikt gemeentegrenzen van CBS en Kadaster (CC BY 4.0) en landsgrenzen van Natural Earth.</p>
 <h2>Vliegen volgens de regels</h2><p>Ik vlieg volgens de Europese droneregels in de Open categorie, met de vliegbewijzen A1/A3 en A2. Per opdracht controleer ik vooraf of er op de locatie beperkingen gelden.</p>
 <h2>Volledige tekst</h2><p><a class="tekstlink" href="/files/disclaimer-2025.pdf">Disclaimer 2025 (pdf)</a></p>${gegevens}`);
 

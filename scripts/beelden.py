@@ -27,6 +27,7 @@ BEELDEN = {
     # uitsnedes: laten zien wat er in een enkele foto zit
     'leien-dak-detail': ('20230806_170934', (860, 420, 2620, 1410)),
     'nieuwbouw-daken-achterhoek': ('20230119_153700', (1180, 860, 2780, 1760)),
+    'huis-van-dichtbij': ('20230119_153700', (1000, 1030, 2200, 1705)),  # scherpe laag voor de hoogteschuif
 }
 BREEDTES = (640, 1200, 2000)
 maten = {}

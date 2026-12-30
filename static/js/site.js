@@ -272,7 +272,7 @@ $$('[data-reis]').forEach((w) => {
   const toon = () => { lijst.replaceChildren(...items.map((s, i) => { const li = document.createElement('li'); li.id = `${lijst.id}-${i}`; li.role = 'option'; li.ariaSelected = String(i === op); li.append(s.a); if (s.b) li.append(Object.assign(document.createElement('small'), { textContent: s.b })); li.onpointerdown = (e) => { e.preventDefault(); kies(s); }; return li; })); lijst.hidden = !items.length; inv.setAttribute('aria-expanded', String(!!items.length)); if (op >= 0) inv.setAttribute('aria-activedescendant', `${lijst.id}-${op}`); };
   const vul = (s, kosten = '') => { if (!formulier) return; formulier.elements.kaartlink.value = s ? `https://www.google.com/maps/search/?api=1&query=${s.lat.toFixed(6)},${s.lon.toFixed(6)}` : ''; formulier.elements.reiskosten_indicatie.value = kosten; };
   const wis = () => { gekozen = null; route = null; vul(null); };
-  const ga = (s, soort) => { (echt ?? getekend).ga(s.lat, s.lon, soort, s.land); if (echt) { knop.hidden = false; zetKnop(soort !== 'klik' && !!formulier); } };
+  const ga = (s, soort) => { const nabij = (echt ?? getekend).ga(s.lat, s.lon, soort, s.land); if (echt) { knop.hidden = false; zetKnop(!!nabij); } };
   let dichtbij = false; const zetKnop = (v) => { dichtbij = v; knop.textContent = v ? 'Hele route' : 'Zoom in op de plek'; };
   const kies = (s) => { gekozen = s; beurt++; clearTimeout(wacht); inv.value = [s.a, s.b].filter(Boolean).join(', '); dicht(); vul(s); ga(s, 'adres'); reken(s, beurt); };
   const reken = async (s, n) => {

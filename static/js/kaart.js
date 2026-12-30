@@ -81,25 +81,30 @@ export const echteKaart = async (doel, { lat, lon, grens, zoom, opKlik, dichtbij
 
   const vlieger = new ml.Marker({ element: el(`<div class="kaartvlieger"><svg viewBox="-22 -22 44 44" width="42" height="42" aria-hidden="true">${drone}</svg></div>`), offset: [0, -34] }).setLngLat(thuis).addTo(map), kantel = vlieger.getElement().firstChild;
   const speld = new ml.Marker({ element: el(SPELD), anchor: 'bottom', draggable: true });
-  const bron = map.getSource('route'); let loop = 0, punten = null, land = 'NL', plek = null;
+  const bron = map.getSource('route'); let loop = 0, punten = null, land = 'NL', plek = null, route = false;
   const toonRoute = (p) => bron.setData(p?.length > 1 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: p } } : { type: 'FeatureCollection', features: [] });
   const opgeven = (p) => opKlik({ lat: p.lat, lon: p.lng });
   speld.on('dragend', () => opgeven(speld.getLngLat())); map.on('click', (e) => opgeven(e.lngLat));
-  const naarPlek = () => { lucht(land === 'NL'); map.flyTo({ center: [plek.lon, plek.lat], zoom: 18.2, duration: duur(2600), essential: true }); };
-  const heleRoute = () => { lucht(false); const b = new ml.LngLatBounds(thuis, thuis); (punten ?? []).concat([[plek.lon, plek.lat]]).forEach((p) => b.extend(p)); map.fitBounds(b, { padding: { top: 90, bottom: 90, left: 50, right: 50 }, maxZoom: 14, duration: duur(1500), essential: true }); };
+  const naarPlek = () => { route = false; lucht(land === 'NL'); map.flyTo({ center: [plek.lon, plek.lat], zoom: 18.2, duration: duur(2600), essential: true }); };
+  const heleRoute = () => { route = true; lucht(false); const b = new ml.LngLatBounds(thuis, thuis); (punten ?? []).concat([[plek.lon, plek.lat]]).forEach((p) => b.extend(p)); map.fitBounds(b, { padding: { top: Math.min(145, doel.clientHeight * .33), bottom: Math.min(125, doel.clientHeight * .27), left: 45, right: 45 }, maxZoom: 14, duration: duur(1500), essential: true }); };
   return {
     map, naarPlek, heleRoute,
     /* gekozen: 'adres' via het zoekveld of 'klik' op de kaart */
     ga(la, lo, soort, waar = 'NL') {
-      const n = ++loop, van = vlieger.getLngLat(), t0 = performance.now(), D = duur(1500) || 1, eerste = !plek; plek = { lat: la, lon: lo }; land = waar; punten = null; toonRoute(null);
+      const n = ++loop, van = vlieger.getLngLat(), t0 = performance.now(), D = duur(1500) || 1, vorige = plek; plek = { lat: la, lon: lo }; land = waar; punten = null; toonRoute(null);
       speld.setLngLat([lo, la]).addTo(map);
-      if (soort === 'klik') { if (map.getZoom() < 12) map.easeTo({ center: [lo, la], zoom: Math.min(map.getZoom() + 4, 14.5), duration: duur(1200), essential: true }); }
-      else if (dichtbij) naarPlek(); else if (eerste || soort) heleRoute();
+      /* Bij de reiskosten zie je na het kiezen de hele route. Schuif je de speld alleen een stukje op, dan blijft het beeld staan. */
+      const bijstellen = soort === 'klik' && vorige && map.getZoom() > 14 && new ml.LngLat(lo, la).distanceTo(new ml.LngLat(vorige.lon, vorige.lat)) < 300;
+      if (bijstellen) route = false;
+      else if (!dichtbij) heleRoute();
+      else if (soort !== 'klik') naarPlek();
+      else if (map.getZoom() < 12) map.easeTo({ center: [lo, la], zoom: Math.min(map.getZoom() + 4, 14.5), duration: duur(1200), essential: true });
       const schuin = Math.max(-20, Math.min(20, (lo - van.lng) * 60));
       const stap = (t) => { if (n !== loop) return; const p = Math.min(1, (t - t0) / D), q = p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2; vlieger.setLngLat([van.lng + (lo - van.lng) * q, van.lat + (la - van.lat) * q]); vlieger.setOffset([0, van.lng === lon && van.lat === lat ? -34 - 32 * q : -66]); kantel.style.rotate = `${Math.sin(p * Math.PI) * schuin}deg`; if (p < 1) requestAnimationFrame(stap); }; requestAnimationFrame(stap);
+      return bijstellen || (dichtbij && soort !== 'klik') || (dichtbij && map.getZoom() > 16);
     },
     weg(p) {
-      punten = p; const n = loop, t0 = performance.now(); if (rustig) return toonRoute(p);
+      punten = p; if (route) heleRoute(); const n = loop, t0 = performance.now(); if (rustig) return toonRoute(p);
       const stap = (t) => { if (n !== loop) return; const d = Math.min(1, (t - t0) / 1100); toonRoute(p.slice(0, Math.max(2, Math.ceil(p.length * d)))); if (d < 1) requestAnimationFrame(stap); }; requestAnimationFrame(stap);
     },
   };

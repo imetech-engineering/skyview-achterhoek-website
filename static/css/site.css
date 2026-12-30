@@ -178,7 +178,7 @@ address { font-style: normal; }
 .reis-uitkomst .tekstlink { margin: .5rem 0 1.25rem; color: var(--nacht) !important; } .reis-uitkomst .tekstlink:hover::after { background-color: var(--nacht) !important; }
 
 /* Vragen */
-.vraagdeel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem clamp(2rem, 5vw, 5rem); }
+.vraagdeel { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 2fr); gap: 1.5rem clamp(2rem, 5vw, 5rem); }
 .vragen { border-top: 1px solid var(--lijn); } details { border-bottom: 1px solid var(--lijn); overflow: clip; } .antwoord { padding-bottom: 1.25rem; } .antwoord p { margin: 0; }
 summary { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1.1rem 0; font-weight: 600; font-size: 1.1rem; line-height: 1.35; color: var(--nacht); cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
 summary::after { content: ''; flex: none; width: .7rem; height: .7rem; margin: .25rem .3rem 0 0; border: solid var(--inkt); border-width: 0 2.5px 2.5px 0; rotate: 45deg; transition: rotate .3s var(--rust), margin .3s; } [open]:not(.sluit) > summary::after { rotate: 225deg; margin-top: .6rem; } summary:hover { color: var(--inkt); }
@@ -251,7 +251,12 @@ input:not([type=radio], [type=checkbox]), textarea { width: 100%; font: inherit;
 .veldfout { margin: .5rem 0 0 !important; color: var(--fout) !important; font-size: 1rem; font-weight: 600; } .formulier [aria-invalid=true]:not([type=radio]) { border-color: var(--fout); } .formulier-melding a { color: inherit; } .kaartkiezer button:disabled { opacity: .5; cursor: not-allowed; }
 .formulier-melding { margin: 1rem 0 0; font-weight: 600; color: var(--fout); } .formulier-melding:empty { display: none; } .veld-breed .klein { margin-top: 1rem; }
 .verzonden { padding: 2.5rem; background: #d6e9fb; border-radius: 10px; color: var(--nacht); align-self: start; }
-.juridisch { padding-block: clamp(2.5rem, 5vw, 4rem) var(--deel); } .juridisch > .intro { max-width: 44rem; } .juridisch h2 { font-size: 1.35rem; margin: 2.2rem 0 .6rem; } .juridisch ul { list-style: disc; padding-left: 1.2rem; max-width: 62ch; }
+.juridisch { padding-block: clamp(1.5rem, 3vw, 2.5rem) var(--deel); } .juridisch section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .75rem clamp(2rem, 5vw, 5rem); padding-block: clamp(1.75rem, 3vw, 2.5rem); } .juridisch section + section { border-top: 1px solid var(--lijn); } .juridisch h2 { font-size: 1.5rem; margin: 0; } .juridisch section > div > :first-child { margin-top: 0; } .juridisch section > div > :last-child { margin-bottom: 0; } .juridisch :is(p, ul) { max-width: 72ch; } .juridisch ul { list-style: disc; padding-left: 1.2rem; }
+.vraagdeel > .krijgt { margin: 0; } .vraagdeel > .krijgt li:first-child { padding-top: 0; } .vraagdeel > .krijgt li:first-child::before { top: .45rem; } .vraagdeel > h2 ~ h2 { margin-top: 1.5rem; } .vraagdeel > h2 ~ h2 + div { margin-top: 1.5rem; } .vraagdeel > div > p:first-child { margin-top: .3rem; } .vraagdeel > div > p { max-width: 68ch; }
+.natuurdeel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: stretch; } .natuurdeel img { width: 100%; height: 100%; min-height: 18rem; object-fit: cover; border-radius: 10px; }
+.regelkaarten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } .regelkaarten > div { padding: clamp(1.5rem, 2.5vw, 2.25rem); background: #fff; border-radius: 12px; } .regelkaarten h2 { font-size: 1.4rem; margin-bottom: .75rem; } .regelkaarten p { margin: 0; }
+.bronnen { margin: 1.5rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--lijn); } .bronnen li { padding: .85rem 0; border-bottom: 1px solid var(--lijn); }
+@media (max-width: 960px) { .juridisch section, .natuurdeel, .regelkaarten { grid-template-columns: minmax(0, 1fr); } .vraagdeel > h2 ~ h2 + div { margin-top: 0; } .natuurdeel img { aspect-ratio: 16 / 10; height: auto; } }
 
 @media (max-width: 960px) {
   .menuknop { display: inline-flex; align-items: center; gap: .7rem; border: 0; background: none; font: inherit; font-weight: 600; color: var(--nacht); padding: .6rem 0; cursor: pointer; } .menuknop i { width: 22px; height: 10px; border: solid currentColor; border-width: 2px 0; transition: .3s; } .menu-open .menuknop i { height: 2px; border-bottom: 0; }

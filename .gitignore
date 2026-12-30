@@ -30,3 +30,6 @@ desktop.ini
 
 # Node (mocht je later tooling toevoegen)
 node_modules/
+
+# Bouwuitvoer
+dist/

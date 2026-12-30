@@ -1,0 +1,164 @@
+{
+ "watertoren-dorp-achterhoek": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "boerenland-houtwallen-achterhoek": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "woonwijk-winter-achterhoek": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "zonnestralen-boerenland-achterhoek": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "watertoren-achterhoek": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "vaart-zonsondergang-achterhoek": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "bosmeer-naaldbos": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "bruggen-bosmeer": {
+  "b": [
+   640,
+   1200,
+   1920
+  ],
+  "w": 1920,
+  "h": 1080
+ },
+ "bergweg-bos": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "alpenmeer-dorp": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "boerderij-leien-dak": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "bergmeer-oever-dorp": {
+  "b": [
+   640,
+   1200,
+   1920
+  ],
+  "w": 1920,
+  "h": 1080
+ },
+ "alpenmeer-vallei": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "bergkam-sneeuw": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "bergmeer-sneeuwtoppen": {
+  "b": [
+   640,
+   1200,
+   2000
+  ],
+  "w": 4000,
+  "h": 2250
+ },
+ "koeien-van-boven": {
+  "b": [
+   640,
+   1200,
+   1920
+  ],
+  "w": 1920,
+  "h": 1080
+ },
+ "leien-dak-detail": {
+  "b": [
+   640,
+   1200,
+   1760
+  ],
+  "w": 1760,
+  "h": 990
+ },
+ "nieuwbouw-daken-achterhoek": {
+  "b": [
+   640,
+   1200,
+   1600
+  ],
+  "w": 1600,
+  "h": 900
+ }
+}
